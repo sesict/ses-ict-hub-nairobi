@@ -49,7 +49,7 @@ export const POST: APIRoute = async (context) => {
   const price = Number(form.get('price_kes'));
   const quantity = Number(form.get('stock_qty'));
 
-  if (!title || !slug || !ALLOWED_CATEGORIES.has(category) ||
+  if (!title || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) || !ALLOWED_CATEGORIES.has(category) ||
       !Number.isSafeInteger(price) || price < 1 ||
       !Number.isSafeInteger(quantity) || quantity < 0 ||
       !['refurbished', 'brand_new'].includes(condition) ||
