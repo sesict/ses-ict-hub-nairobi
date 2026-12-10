@@ -7259,17 +7259,17 @@
       "Laptops",
       "Lenovo"
     ],
-    "price_kes": 17300,
-    "compare_at_kes": 17400,
+    "price_kes": 14500,
+    "compare_at_kes": null,
     "brand": "Lenovo",
-    "short_specs": "Celeron, 4GB, 128GB SSD, x360 / 2-in-1",
-    "description": "<p>Lenovo Yoga 11E x360 Celeron 4GB/128GB SSD is available from SES ICT HUB in Nairobi for office, school, business, and everyday productivity. </p> <ul> <li><strong>Brand:</strong> Lenovo</li> <li><strong>Category:</strong> Laptops</li> <li><strong>Model / Item:</strong> Yoga 11E x360 Celeron 4GB/128GB SSD</li> <li><strong>Processor:</strong> Celeron</li> <li><strong>RAM:</strong> 4GB</li> <li><strong>Storage:</strong> 128GB SSD</li> <li><strong>Touch / convertible:</strong> x360 / 2-in-1</li> </ul> <p><strong>Condition:</strong> Ex-uk Grade A refurb. <strong>Warranty:</strong> 6-month limited hardware warranty.</p>",
+    "short_specs": "Intel Celeron, 4GB RAM, 128GB SSD, 11.6-inch touchscreen, x360 / 2-in-1",
+    "description": "<p>Lenovo Yoga 11E x360 Celeron 4GB/128GB SSD is available from SES ICT HUB in Nairobi for school, office, and everyday productivity.</p><ul><li><strong>Brand:</strong> Lenovo</li><li><strong>Category:</strong> Laptops</li><li><strong>Processor:</strong> Intel Celeron</li><li><strong>RAM:</strong> 4GB</li><li><strong>Storage:</strong> 128GB SSD</li><li><strong>Display:</strong> 11.6-inch touchscreen</li><li><strong>Form factor:</strong> x360 convertible / 2-in-1</li><li><strong>Connectivity:</strong> Wi-Fi</li><li><strong>Camera:</strong> Webcam</li></ul><p><strong>Condition:</strong> Ex-UK Grade A refurbished. <strong>Warranty:</strong> 6-month limited hardware warranty.</p>",
     "seo_title": "Lenovo Yoga 11E x360 Celeron 4GB/128GB SSD",
-    "meta_description": "Lenovo Yoga 11E x360 Celeron 4GB/128GB SSD available at SES ICT HUB in Nairobi. Lenovo Laptops with fast delivery across Kenya. Price: KES 15,500.",
+    "meta_description": "Lenovo Yoga 11E x360 with Intel Celeron, 4GB RAM, 128GB SSD, and 11.6-inch touchscreen. KSh 14,500 at SES ICT HUB in Nairobi.",
     "condition": "refurbished",
     "warranty_months": 6,
     "images": [
-      "https://qpopsroxrljpcryawmpb.supabase.co/storage/v1/object/public/product-images/laptops/lenovo_yoga_11e_x360_laptop.webp"
+      "https://qpopsroxrljpcryawmpb.supabase.co/storage/v1/object/public/product-images/laptops/lenovo-thinkpad-yoga-11e-touch-screen-x360-4gb-128gb-ssd.webp"
     ],
     "image_overrides": [],
     "in_stock": true,
@@ -7295,7 +7295,8 @@
     "cpu": "Intel Celeron",
     "ram_gb": 4,
     "storage_gb": 128,
-    "storage_type": "ssd"
+    "storage_type": "ssd",
+    "screen_in": 11.6
   },
   {
     "source_id": "170",
