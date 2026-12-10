@@ -8,6 +8,8 @@ import {
   parsePositiveNumber
 } from './productPresentation';
 import { filterVisibleCatalogProducts, normalizeCatalogProducts, type CatalogSearchFilters } from './catalog';
+import type { SessionLocals } from './app-types';
+import { createAdminSupabaseClient } from './supabase-admin';
 
 type RawJsonProduct = Record<string, unknown>;
 
@@ -181,6 +183,44 @@ export function rawToCatalogRow(row: RawJsonProduct, index = 0): Record<string, 
 const products = filterVisibleCatalogProducts(
   normalizeCatalogProducts(rawProducts.map(rawToCatalogRow))
 );
+
+type CatalogSource = SessionLocals | { locals?: SessionLocals | null } | null | undefined;
+
+export async function getPublishedCatalogProducts(source?: CatalogSource) {
+  const fallback = getAllProducts();
+  try {
+    const supabase = createAdminSupabaseClient(source);
+    const rows: RawJsonProduct[] = [];
+    const pageSize = 500;
+    for (let start = 0; ; start += pageSize) {
+      const { data, error } = await supabase
+        .from('products')
+        .select('*')
+        .eq('status', 'active')
+        .order('slug')
+        .range(start, start + pageSize - 1);
+      if (error) throw error;
+      const page = (data || []) as RawJsonProduct[];
+      rows.push(...page);
+      if (page.length < pageSize) break;
+    }
+
+    const liveProducts = filterVisibleCatalogProducts(normalizeCatalogProducts(rows));
+    const bySlug = new Map(fallback.map((product) => [product.slug, product]));
+    for (const product of liveProducts) bySlug.set(product.slug, product);
+    return Array.from(bySlug.values());
+  } catch (error) {
+    console.warn('Live product catalog unavailable; using the bundled catalog.', error);
+    return fallback;
+  }
+}
+
+export async function getPublishedProductBySlug(source: CatalogSource | undefined, slug: unknown) {
+  const normalizedSlug = normalizeText(slug);
+  if (!normalizedSlug) return null;
+  const published = await getPublishedCatalogProducts(source);
+  return published.find((product) => product.slug === normalizedSlug) || null;
+}
 
 function matchesQuery(product: CatalogProduct, query: string) {
   const terms = normalizeText(query).toLowerCase().split(/\s+/).filter(Boolean);
