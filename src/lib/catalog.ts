@@ -420,7 +420,7 @@ export async function getHomepageProducts(source?: CatalogRuntimeSource) {
 export async function searchCatalogProducts(source: CatalogRuntimeSource, filters: CatalogSearchFilters = {}) {
   const { getPublishedCatalogProducts } = await import('./products');
   const catalog = await getPublishedCatalogProducts(source);
-  const terms = normalizeText(filters.query).toLowerCase().split(/\\s+/).filter(Boolean);
+  const terms = normalizeText(filters.query).toLowerCase().split(/\s+/).filter(Boolean);
   const minPrice = filters.minPrice == null ? null : Number(filters.minPrice);
   const maxPrice = filters.maxPrice == null ? null : Number(filters.maxPrice);
   return catalog.filter((product) => {
