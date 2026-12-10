@@ -5,7 +5,7 @@ import ProductDetailsAccordion from '../../components/product/ProductDetailsAcco
 import SearchBar from '../../components/SearchBar.astro';
 import StickyATC from '../../components/StickyATC.astro';
 import { setPublicCacheHeaders } from '../../lib/http-cache';
-import { getProductBySlug, getRelatedProducts } from '../../lib/products';
+import { getPublishedCatalogProducts } from '../../lib/products';
 import { getSiteAssets } from '../../lib/siteAssets';
 import { sanitizeProductDescription } from '../../lib/sanitize';
 import { getProductPresentation, getWarrantyLabel, normalizeText } from '../../lib/productPresentation';
@@ -16,8 +16,14 @@ import type { CatalogProduct } from '../../types/catalog';
 export const prerender = false;
 const { slug } = Astro.params;
 setPublicCacheHeaders(Astro.response.headers, Astro.request);
-let product: CatalogProduct | null = getProductBySlug(slug);
-let related: CatalogProduct[] = product ? getRelatedProducts(product, 4) : [];
+const publishedProducts = await getPublishedCatalogProducts(Astro.locals);
+let product: CatalogProduct | null = publishedProducts.find((entry) => entry.slug === slug) || null;
+let related: CatalogProduct[] = product
+  ? publishedProducts.filter((entry) => entry.slug !== product?.slug && (
+      (entry.brand && product?.brand && entry.brand.toLowerCase() === product.brand.toLowerCase()) ||
+      entry.category.toLowerCase() === product?.category.toLowerCase()
+    )).slice(0, 4)
+  : [];
 
 if (!product) {
   return Astro.redirect('/404');

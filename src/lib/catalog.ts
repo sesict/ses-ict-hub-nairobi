@@ -413,15 +413,30 @@ export function getProductSpecChips(product: CatalogProduct, limit = 3) {
 }
 
 export async function getHomepageProducts(source?: CatalogRuntimeSource) {
-  void source;
-  const { getAllProducts } = await import('./products');
-  return getAllProducts();
+  const { getPublishedCatalogProducts } = await import('./products');
+  return getPublishedCatalogProducts(source);
 }
 
 export async function searchCatalogProducts(source: CatalogRuntimeSource, filters: CatalogSearchFilters = {}) {
-  void source;
-  const { searchProducts } = await import('./products');
-  return searchProducts(filters);
+  const { getPublishedCatalogProducts } = await import('./products');
+  const catalog = await getPublishedCatalogProducts(source);
+  const terms = normalizeText(filters.query).toLowerCase().split(/\s+/).filter(Boolean);
+  const minPrice = filters.minPrice == null ? null : Number(filters.minPrice);
+  const maxPrice = filters.maxPrice == null ? null : Number(filters.maxPrice);
+  return catalog.filter((product) => {
+    const haystack = [
+      product.title, product.slug, product.brand, product.category,
+      product.short_specs, product.short_description, product.description,
+      ...(product.tags || [])
+    ].map((entry) => normalizeText(entry).toLowerCase()).join(' ');
+    const matchesQuery = terms.every((term) => haystack.includes(term));
+    const matchesCategory = !filters.category || getCategorySlug(product.categories?.[0] || product.category) === getCategorySlug(filters.category);
+    const matchesCondition = !filters.condition || normalizeText(product.condition).toLowerCase() === normalizeText(filters.condition).toLowerCase();
+    const price = Number(product.price_kes || 0);
+    return matchesQuery && matchesCategory && matchesCondition &&
+      (minPrice === null || price >= minPrice) && (maxPrice === null || price <= maxPrice);
+  }).sort((left, right) => Number(right.featured_home) - Number(left.featured_home) ||
+    (left.price_kes || 0) - (right.price_kes || 0));
 }
 
 export async function getCategoryCounts(products?: CatalogProduct[]) {
