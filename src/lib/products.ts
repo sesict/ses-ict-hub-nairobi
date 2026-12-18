@@ -8,6 +8,8 @@ import {
   parsePositiveNumber
 } from './productPresentation';
 import { filterVisibleCatalogProducts, normalizeCatalogProducts, type CatalogSearchFilters } from './catalog';
+import type { SessionLocals } from './app-types';
+import { getPublicCatalog } from './catalog';
 
 type RawJsonProduct = Record<string, unknown>;
 
@@ -182,6 +184,19 @@ const products = filterVisibleCatalogProducts(
   normalizeCatalogProducts(rawProducts.map(rawToCatalogRow))
 );
 
+type CatalogSource = SessionLocals | { locals?: SessionLocals | null } | null | undefined;
+
+export async function getPublishedCatalogProducts(source?: CatalogSource) {
+  return getPublicCatalog(source);
+}
+
+export async function getPublishedProductBySlug(source: CatalogSource | undefined, slug: unknown) {
+  const normalizedSlug = normalizeText(slug);
+  if (!normalizedSlug) return null;
+  const published = await getPublishedCatalogProducts(source);
+  return published.find((product) => product.slug === normalizedSlug) || null;
+}
+
 function matchesQuery(product: CatalogProduct, query: string) {
   const terms = normalizeText(query).toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) return true;
@@ -219,19 +234,19 @@ export function getProductBySlug(slug: unknown) {
   return products.find((product) => product.slug === normalizedSlug) || null;
 }
 
-export function getRelatedProducts(product: CatalogProduct, limit = 4, catalog = products) {
+export function getRelatedProducts(product: CatalogProduct, limit = 4) {
   const relatedIds = new Set([product.id, product.slug]);
-  const sameBrand = catalog.filter(
+  const sameBrand = products.filter(
     (item) =>
       item.slug !== product.slug &&
       normalizeText(item.brand) &&
       normalizeText(item.brand) === normalizeText(product.brand) &&
       matchesStoreCategoryValue(item, product.category)
   );
-  const sameCategory = catalog.filter(
+  const sameCategory = products.filter(
     (item) => item.slug !== product.slug && matchesStoreCategoryValue(item, product.category)
   );
-  const featured = catalog.filter((item) => item.slug !== product.slug && item.featured_home);
+  const featured = products.filter((item) => item.slug !== product.slug && item.featured_home);
   const results: CatalogProduct[] = [];
 
   for (const item of [...sameBrand, ...sameCategory, ...featured]) {
@@ -245,9 +260,9 @@ export function getRelatedProducts(product: CatalogProduct, limit = 4, catalog =
   return results;
 }
 
-export function filterProducts(filters: CatalogSearchFilters = {}, catalog = products) {
+export function filterProducts(filters: CatalogSearchFilters = {}) {
   const categoryValues = getStoreCategoryQueryValues(filters.category).map((entry) => entry.toLowerCase());
-  return catalog.filter((product) => {
+  return products.filter((product) => {
     const categoryMatches =
       categoryValues.length === 0 ||
       categoryValues.includes(normalizeText(product.categories?.[0] || product.category).toLowerCase());
@@ -261,8 +276,8 @@ export function filterProducts(filters: CatalogSearchFilters = {}, catalog = pro
   });
 }
 
-export function searchProducts(filters: CatalogSearchFilters = {}, catalog = products) {
-  return filterProducts(filters, catalog).sort((left, right) => {
+export function searchProducts(filters: CatalogSearchFilters = {}) {
+  return filterProducts(filters).sort((left, right) => {
     if (left.featured_home && !right.featured_home) return -1;
     if (!left.featured_home && right.featured_home) return 1;
     return (left.price_kes || 0) - (right.price_kes || 0);

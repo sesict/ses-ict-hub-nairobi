@@ -4,25 +4,30 @@ import ProductCard from '../../components/ProductCard.astro';
 import ProductDetailsAccordion from '../../components/product/ProductDetailsAccordion.astro';
 import SearchBar from '../../components/SearchBar.astro';
 import StickyATC from '../../components/StickyATC.astro';
-import { getPublicCatalog } from '../../lib/catalog';
-import { getRelatedProducts } from '../../lib/products';
+import { getPublishedCatalogProducts } from '../../lib/products';
 import { getSiteAssets } from '../../lib/siteAssets';
 import { sanitizeProductDescription } from '../../lib/sanitize';
 import { getProductPresentation, getWarrantyLabel, normalizeText } from '../../lib/productPresentation';
 import { buildProductJsonLd } from '../../lib/structuredData';
 import { buildWhatsAppLink } from '../../lib/storefront';
+import type { CatalogProduct } from '../../types/catalog';
 
 export const prerender = false;
 const { slug } = Astro.params;
 Astro.response.headers.set('Cache-Control', 'no-store');
-const catalog = await getPublicCatalog(Astro.locals);
-const product = catalog.find((item) => item.slug === slug);
+const publishedProducts = await getPublishedCatalogProducts(Astro.locals);
+let product: CatalogProduct | null = publishedProducts.find((entry) => entry.slug === slug) || null;
+let related: CatalogProduct[] = product
+  ? publishedProducts.filter((entry) => entry.slug !== product?.slug && (
+      (entry.brand && product?.brand && entry.brand.toLowerCase() === product.brand.toLowerCase()) ||
+      entry.category.toLowerCase() === product?.category.toLowerCase()
+    )).slice(0, 4)
+  : [];
 
 if (!product) {
   return Astro.redirect('/404');
 }
 
-const related = getRelatedProducts(product, 4, catalog);
 const siteAssets = getSiteAssets(import.meta.env.PUBLIC_SUPABASE_URL);
 const localPlaceholder = '/product-placeholder.svg';
 const fallbackImage = (import.meta.env.PUBLIC_FALLBACK_IMAGE_URL || siteAssets.productPlaceholder.src || localPlaceholder).trim();
