@@ -1,5 +1,4 @@
 import type { APIRoute } from 'astro';
-import { buildPathWithMessage } from '../../../../lib/auth-utils';
 import { getSessionContext, redirectToLogin } from '../../../../lib/server-auth';
 import { createAdminSupabaseClient } from '../../../../lib/supabase-admin';
 
