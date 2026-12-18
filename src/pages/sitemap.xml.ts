@@ -1,10 +1,11 @@
 import { setPublicCacheHeaders } from '../lib/http-cache';
 import { STOREFRONT_CATEGORIES } from '../lib/productPresentation';
-import { getAllProducts } from '../lib/products';
+import { getPublicCatalog } from '../lib/catalog';
+import type { APIRoute } from 'astro';
 import { blogPosts } from '../lib/homepageContent';
 
-export async function GET() {
-    const products = getAllProducts();
+export const GET: APIRoute = async (context) => {
+    const products = await getPublicCatalog(context?.locals);
 
     const categories = [...STOREFRONT_CATEGORIES.map((category) => category.slug), 'all'];
     const pages = ['', 'shop', 'cart', 'track', 'contact', 'faq', 'blog'];

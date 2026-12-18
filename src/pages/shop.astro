@@ -1,9 +1,8 @@
 ---
 import CatalogListing from '../components/CatalogListing.astro';
-import { setPublicCacheHeaders } from '../lib/http-cache';
 import Layout from '../layouts/Layout.astro';
 
-setPublicCacheHeaders(Astro.response.headers, Astro.request);
+Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
 <Layout

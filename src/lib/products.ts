@@ -9,7 +9,7 @@ import {
 } from './productPresentation';
 import { filterVisibleCatalogProducts, normalizeCatalogProducts, type CatalogSearchFilters } from './catalog';
 import type { SessionLocals } from './app-types';
-import { createAdminSupabaseClient } from './supabase-admin';
+import { getPublicCatalog } from './catalog';
 
 type RawJsonProduct = Record<string, unknown>;
 
@@ -187,32 +187,7 @@ const products = filterVisibleCatalogProducts(
 type CatalogSource = SessionLocals | { locals?: SessionLocals | null } | null | undefined;
 
 export async function getPublishedCatalogProducts(source?: CatalogSource) {
-  const fallback = getAllProducts();
-  try {
-    const supabase = createAdminSupabaseClient(source);
-    const rows: RawJsonProduct[] = [];
-    const pageSize = 500;
-    for (let start = 0; ; start += pageSize) {
-      const { data, error } = await supabase
-        .from('products')
-        .select('*')
-        .eq('status', 'active')
-        .order('slug')
-        .range(start, start + pageSize - 1);
-      if (error) throw error;
-      const page = (data || []) as RawJsonProduct[];
-      rows.push(...page);
-      if (page.length < pageSize) break;
-    }
-
-    const liveProducts = filterVisibleCatalogProducts(normalizeCatalogProducts(rows));
-    const bySlug = new Map(fallback.map((product) => [product.slug, product]));
-    for (const product of liveProducts) bySlug.set(product.slug, product);
-    return Array.from(bySlug.values());
-  } catch (error) {
-    console.warn('Live product catalog unavailable; using the bundled catalog.', error);
-    return fallback;
-  }
+  return getPublicCatalog(source);
 }
 
 export async function getPublishedProductBySlug(source: CatalogSource | undefined, slug: unknown) {

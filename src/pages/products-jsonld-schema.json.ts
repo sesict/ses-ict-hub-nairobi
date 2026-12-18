@@ -1,10 +1,11 @@
 import { setPublicCacheHeaders } from '../lib/http-cache';
-import { getAllProducts } from '../lib/products';
+import { getPublicCatalog } from '../lib/catalog';
+import type { APIContext } from 'astro';
 import { buildProductsItemCollectionJsonLd } from '../lib/structuredData';
 
 const publicSupabaseUrl = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env?.PUBLIC_SUPABASE_URL;
 
-export async function GET() {
+export async function GET(context?: Pick<APIContext, 'locals'>) {
   const headers = new Headers({
     'Content-Type': 'application/ld+json; charset=utf-8'
   });
@@ -15,7 +16,7 @@ export async function GET() {
 
   return new Response(
     JSON.stringify(
-      buildProductsItemCollectionJsonLd(getAllProducts(), {
+      buildProductsItemCollectionJsonLd(await getPublicCatalog(context?.locals), {
         siteBase: 'https://sesicthub.co.ke',
         publicSupabaseUrl,
         fallbackImage: '/product-placeholder.svg'

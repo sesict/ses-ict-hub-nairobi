@@ -20,6 +20,7 @@ import { getCatalogCategoryKey } from '../lib/catalog';
 import { getPrimaryImage } from '../lib/images';
 
 const publicSupabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
+Astro.response.headers.set('Cache-Control', 'no-store');
 const catalogProducts = await getHomepageProducts(Astro.locals);
 const featuredDeals = selectHomepageDeals(catalogProducts);
 const categoryStartingPrices = getHomepageCategoryStartingPrices(catalogProducts);

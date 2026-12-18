@@ -4,7 +4,6 @@ import ProductCard from '../../components/ProductCard.astro';
 import ProductDetailsAccordion from '../../components/product/ProductDetailsAccordion.astro';
 import SearchBar from '../../components/SearchBar.astro';
 import StickyATC from '../../components/StickyATC.astro';
-import { setPublicCacheHeaders } from '../../lib/http-cache';
 import { getPublishedCatalogProducts } from '../../lib/products';
 import { getSiteAssets } from '../../lib/siteAssets';
 import { sanitizeProductDescription } from '../../lib/sanitize';
@@ -15,7 +14,7 @@ import type { CatalogProduct } from '../../types/catalog';
 
 export const prerender = false;
 const { slug } = Astro.params;
-setPublicCacheHeaders(Astro.response.headers, Astro.request);
+Astro.response.headers.set('Cache-Control', 'no-store');
 const publishedProducts = await getPublishedCatalogProducts(Astro.locals);
 let product: CatalogProduct | null = publishedProducts.find((entry) => entry.slug === slug) || null;
 let related: CatalogProduct[] = product
