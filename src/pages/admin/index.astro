@@ -4,7 +4,7 @@ import StatusPill from '../../components/StatusPill.astro';
 import { adminNavItems } from '../../lib/navigation';
 import { formatDateTime, formatKes, getFulfillmentStatusTone, titleCaseStatus } from '../../lib/order-utils';
 import { createAdminSupabaseClient } from '../../lib/supabase-admin';
-import { getAllProducts } from '../../lib/products';
+import { getPublicCatalog } from '../../lib/catalog';
 
 const adminSupabase = createAdminSupabaseClient(Astro.locals);
 const message = Astro.url.searchParams.get('message');
@@ -44,7 +44,7 @@ const [
     .limit(8)
 ]);
 const recentOrders = recentOrdersData ?? [];
-const outOfStockCount = getAllProducts().filter((product) => product.in_stock !== true).length;
+const outOfStockCount = (await getPublicCatalog(Astro.locals)).filter((product) => product.in_stock !== true).length;
 ---
 
 <PortalShell

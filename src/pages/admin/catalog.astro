@@ -3,12 +3,12 @@ import PortalShell from '../../components/PortalShell.astro';
 import StatusPill from '../../components/StatusPill.astro';
 import { adminNavItems } from '../../lib/navigation';
 import { formatDateTime } from '../../lib/order-utils';
-import { getAllProducts } from '../../lib/products';
+import { getPublicCatalog } from '../../lib/catalog';
 
 const q = Astro.url.searchParams.get('q')?.trim() || '';
 const stock = Astro.url.searchParams.get('stock') || '';
 const queryText = q.toLowerCase();
-const products = getAllProducts()
+const products = (await getPublicCatalog(Astro.locals))
   .filter((product) => {
     const matchesSearch = !queryText || `${product.title} ${product.slug}`.toLowerCase().includes(queryText);
     const matchesStock = stock === 'in' ? product.in_stock === true : stock === 'out' ? product.in_stock !== true : true;

@@ -1,4 +1,4 @@
-import { searchProducts } from '../../../lib/products';
+import { searchCatalogProducts } from '../../../lib/catalog';
 import { STOREFRONT_CATEGORIES } from '../../../lib/productPresentation';
 import type { APIRoute } from 'astro';
 import { errorResponse, jsonResponse } from '../../../lib/server/http';
@@ -15,7 +15,6 @@ function normalizeQuery(raw: string) {
 }
 
 export const GET: APIRoute = async ({ request, locals }) => {
-  void locals;
   const queryParam = new URL(request.url).searchParams.get('q') ?? '';
   const normalized = normalizeQuery(queryParam);
 
@@ -40,7 +39,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
   }
 
   try {
-    const dedupedProducts = searchProducts({ query: searchTerm })
+    const dedupedProducts = (await searchCatalogProducts(locals, { query: searchTerm }))
       .filter((product) => product.in_stock === true)
       .slice(0, MAX_RESULTS)
       .map((product) => ({
@@ -60,7 +59,7 @@ export const GET: APIRoute = async ({ request, locals }) => {
       },
       200,
       {
-        'Cache-Control': 'public, max-age=60'
+        'Cache-Control': 'no-store'
       }
     );
   } catch (error) {

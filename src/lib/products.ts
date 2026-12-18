@@ -219,19 +219,19 @@ export function getProductBySlug(slug: unknown) {
   return products.find((product) => product.slug === normalizedSlug) || null;
 }
 
-export function getRelatedProducts(product: CatalogProduct, limit = 4) {
+export function getRelatedProducts(product: CatalogProduct, limit = 4, catalog = products) {
   const relatedIds = new Set([product.id, product.slug]);
-  const sameBrand = products.filter(
+  const sameBrand = catalog.filter(
     (item) =>
       item.slug !== product.slug &&
       normalizeText(item.brand) &&
       normalizeText(item.brand) === normalizeText(product.brand) &&
       matchesStoreCategoryValue(item, product.category)
   );
-  const sameCategory = products.filter(
+  const sameCategory = catalog.filter(
     (item) => item.slug !== product.slug && matchesStoreCategoryValue(item, product.category)
   );
-  const featured = products.filter((item) => item.slug !== product.slug && item.featured_home);
+  const featured = catalog.filter((item) => item.slug !== product.slug && item.featured_home);
   const results: CatalogProduct[] = [];
 
   for (const item of [...sameBrand, ...sameCategory, ...featured]) {
@@ -245,9 +245,9 @@ export function getRelatedProducts(product: CatalogProduct, limit = 4) {
   return results;
 }
 
-export function filterProducts(filters: CatalogSearchFilters = {}) {
+export function filterProducts(filters: CatalogSearchFilters = {}, catalog = products) {
   const categoryValues = getStoreCategoryQueryValues(filters.category).map((entry) => entry.toLowerCase());
-  return products.filter((product) => {
+  return catalog.filter((product) => {
     const categoryMatches =
       categoryValues.length === 0 ||
       categoryValues.includes(normalizeText(product.categories?.[0] || product.category).toLowerCase());
@@ -261,8 +261,8 @@ export function filterProducts(filters: CatalogSearchFilters = {}) {
   });
 }
 
-export function searchProducts(filters: CatalogSearchFilters = {}) {
-  return filterProducts(filters).sort((left, right) => {
+export function searchProducts(filters: CatalogSearchFilters = {}, catalog = products) {
+  return filterProducts(filters, catalog).sort((left, right) => {
     if (left.featured_home && !right.featured_home) return -1;
     if (!left.featured_home && right.featured_home) return 1;
     return (left.price_kes || 0) - (right.price_kes || 0);
