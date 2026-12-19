@@ -2,13 +2,17 @@
 import CatalogListing from '../components/CatalogListing.astro';
 import Layout from '../layouts/Layout.astro';
 
+import { getListingSeo } from '../lib/seo';
+const { canonical, noindex } = getListingSeo('/shop', Astro.url.searchParams);
+
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
 <Layout
   title="Shop Electronics"
   description="Browse laptops, printers, projectors, UPS, monitors, software, tablets, and accessories at SES ICT HUB with current prices, stock updates, and help on WhatsApp."
-  canonical="/shop"
+  canonical={canonical}
+  noindex={noindex}
 >
   <CatalogListing mode="shop" categorySlug="all" />
 </Layout>
