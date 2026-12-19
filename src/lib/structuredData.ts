@@ -1,6 +1,8 @@
 import type { CatalogProduct } from '../types/catalog';
 import { getProductPresentation, getWarrantyLabel, normalizeText } from './productPresentation';
 
+import { getProductSeo } from './seo';
+
 type ProductJsonLdOptions = {
   siteBase?: string;
   publicSupabaseUrl?: string;
@@ -12,13 +14,6 @@ const DEFAULT_FALLBACK_IMAGE = '/product-placeholder.svg';
 
 function getSiteBase(value?: string) {
   return normalizeText(value || DEFAULT_SITE_BASE).replace(/\/$/, '') || DEFAULT_SITE_BASE;
-}
-
-function stripHtml(value: unknown) {
-  return normalizeText(value)
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 }
 
 function toAbsoluteUrl(value: string, siteBase: string) {
@@ -43,7 +38,7 @@ function getItemCondition(value: unknown) {
 }
 
 function getProductDescription(product: CatalogProduct, conditionLabel: string) {
-  const baseDescription = stripHtml(product.meta_description || product.short_description || product.description || product.short_specs);
+  const baseDescription = getProductSeo(product).description.replace(/[.]+$/, '');
   const warrantyLabel = getWarrantyLabel(product.warranty_months, 'long');
   const facts = [conditionLabel, warrantyLabel].filter(Boolean).join(' with ');
 
