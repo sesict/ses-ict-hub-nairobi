@@ -12,6 +12,7 @@ interface Props {
   imageAlt?: string | undefined;
   ogType?: 'website' | 'product' | 'article' | undefined;
   canonical?: string | undefined;
+  noindex?: boolean | undefined;
   hideAnnouncementStrip?: boolean | undefined;
   structuredData?: Record<string, unknown> | undefined;
 }
@@ -23,10 +24,12 @@ const {
   imageAlt,
   ogType = 'website',
   canonical,
+  noindex = false,
   hideAnnouncementStrip = false,
   structuredData
 } = Astro.props;
 
+const utilityRoute = /^\/(?:cart|checkout|track|search|auth|account|admin|404)(?:\/|$)/.test(Astro.url.pathname);
 const canonicalURL = new URL(canonical || Astro.url.pathname, Astro.site || 'https://sesicthub.co.ke');
 const defaultSocialImage = '/site-assets/og-default.jpg';
 const socialImage = String(image || '').trim() || defaultSocialImage;
@@ -63,6 +66,7 @@ const faviconVersion = '20260322';
     <meta name="title" content={`${title} | SES ICT HUB`} />
     <meta name="description" content={safeDescription} />
     <link rel="canonical" href={canonicalURL} />
+    {(noindex || utilityRoute) && <meta name="robots" content="noindex, follow" />}
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content={ogType} />

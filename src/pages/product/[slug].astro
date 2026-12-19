@@ -8,6 +8,7 @@ import { getPublishedCatalogProducts } from '../../lib/products';
 import { getSiteAssets } from '../../lib/siteAssets';
 import { sanitizeProductDescription } from '../../lib/sanitize';
 import { getProductPresentation, getWarrantyLabel, normalizeText } from '../../lib/productPresentation';
+import { getProductSeo } from '../../lib/seo';
 import { buildProductJsonLd } from '../../lib/structuredData';
 import { buildWhatsAppLink } from '../../lib/storefront';
 import type { CatalogProduct } from '../../types/catalog';
@@ -40,12 +41,7 @@ const productWhatsappHref = buildWhatsAppLink(
   `Hi SES ICT HUB, I'm interested in: ${presentation.rawTitle} — https://sesicthub.co.ke/product/${product.slug}`
 );
 const safeDescriptionHtml = sanitizeProductDescription(product.description || '');
-const productSeoTitle = normalizeText(product.seo_title) || normalizeText(product.title) || 'Product';
-const plainMetaDescription = String(product.meta_description || product.short_specs || product.description || '')
-  .replace(/<[^>]*>/g, ' ')
-  .replace(/\s+/g, ' ')
-  .trim()
-  .slice(0, 300);
+const { title: productSeoTitle, description: plainMetaDescription } = getProductSeo(product);
 const siteBase = String(Astro.site || 'https://sesicthub.co.ke').replace(/\/$/, '');
 const canonicalPath = `/product/${product.slug}`;
 const productUrl = `${siteBase}${canonicalPath}`;
