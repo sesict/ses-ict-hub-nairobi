@@ -1,112 +1,82 @@
 ---
+import { buildWhatsAppLink } from '../../lib/storefront';
+import StoreIcon from './StoreIcon.astro';
+
 const faqs = [
   {
     question: 'Do you deliver outside Nairobi?',
-    answer: 'Yes. SES ICT HUB can arrange delivery outside Nairobi through available courier options. Delivery cost and timing are confirmed before dispatch.'
+    answer: 'Yes. We arrange courier delivery across Kenya and confirm the cost and estimated arrival time with you before dispatch.'
   },
   {
     question: 'What warranty is included?',
-    answer: 'Warranty depends on the item. Product pages and the sales team confirm whether a device includes 3, 6, or 12 months of support before you buy.'
+    answer: 'Warranty periods vary by item. Check the listing or ask our team whether your device comes with 3, 6 or 12 months of support.'
   },
   {
     question: 'How can I pay?',
-    answer: 'M-PESA is available. Pay on delivery may be available for eligible local orders. We will confirm payment options before you buy.'
+    answer: 'You can pay by M-PESA. Some local orders also qualify for payment on delivery. We’ll confirm your options before you order.'
   },
   {
     question: 'Can I confirm stock before paying?',
-    answer: 'Yes. Send the product link on WhatsApp and the team will confirm live stock, final price, delivery options, and warranty details.'
+    answer: 'Yes. Send us the product link on WhatsApp and we’ll confirm availability, price, delivery options and warranty details.'
   }
 ];
 ---
 
-<section class="home-faq" aria-labelledby="home-faq-title">
-  <div class="home-faq__inner">
-    <div class="home-faq__head">
-      <p>Questions</p>
-      <h2 id="home-faq-title">Before You Order</h2>
-    </div>
-
-    <div class="home-faq__list">
-      {faqs.map((faq, index) => (
-        <details open={index === 0}>
-          <summary>{faq.question}</summary>
-          <p>{faq.answer}</p>
-        </details>
-      ))}
-    </div>
+<section class="editorial-width" aria-labelledby="home-faq-title">
+  <header>
+    <p class="editorial-label">Frequently asked questions</p>
+    <h2 class="editorial-title" id="home-faq-title">Before You Order</h2>
+    <a class="editorial-link" href={buildWhatsAppLink('Hi SES ICT HUB, I have a question before placing an order.')}>
+      <StoreIcon name="chat" size={20} /> Ask us on WhatsApp <StoreIcon name="arrow" size={17} />
+    </a>
+  </header>
+  <div>
+    {faqs.map((faq, index) => (
+      <details open={index === 0}>
+        <summary>{faq.question}</summary>
+        <p>{faq.answer}</p>
+      </details>
+    ))}
   </div>
 </section>
 
 <style>
-  .home-faq {
-    padding-block: clamp(3rem, 7vw, 5.5rem);
-    background: #f8fafc;
-  }
-
-  .home-faq__inner {
+  section {
     display: grid;
-    gap: clamp(1.5rem, 4vw, 2.4rem);
-    width: min(100% - 2rem, 900px);
-    margin-inline: auto;
+    gap: 1.5rem;
+    padding-block: var(--section-space);
+    border-top: 1px solid var(--rule);
   }
-
-  .home-faq__head {
-    display: grid;
-    gap: 0.45rem;
-    text-align: center;
-  }
-
-  .home-faq__head p {
-    color: var(--color-primary);
-    font-size: 0.72rem;
-    font-weight: 900;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-
-  .home-faq__head h2 {
-    color: #0b1220;
-    font-size: clamp(2rem, 5vw, 3.2rem);
-    line-height: 1;
-  }
-
-  .home-faq__list {
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  .home-faq details {
-    border: 1px solid rgba(203, 213, 225, 0.86);
-    border-radius: 0.8rem;
-    background: #ffffff;
-  }
-
-  .home-faq summary {
+  a { margin-top: 1rem; color: #704e2a; }
+  details { border-bottom: 1px solid var(--rule); }
+  summary {
     cursor: pointer;
-    padding: 1rem 1.1rem;
-    color: #0b1220;
-    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 1.35rem 0;
+    font-size: clamp(.96rem, 1.3vw, 1.15rem);
+    font-weight: 700;
+    letter-spacing: -.02em;
+    line-height: 1.4;
     list-style: none;
   }
-
-  .home-faq summary::-webkit-details-marker {
-    display: none;
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: '';
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    background: linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat,
+                linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat;
   }
-
-  .home-faq summary::after {
-    content: '+';
-    float: right;
-    color: var(--color-primary);
-    font-size: 1.15rem;
-  }
-
-  .home-faq details[open] summary::after {
-    content: '-';
-  }
-
-  .home-faq details p {
-    padding: 0 1.1rem 1rem;
-    color: #64748b;
-    line-height: 1.68;
+  details[open] summary::after { background-size: 100% 1.5px, 0 0; }
+  details p { padding: 0 1.5rem 1.4rem 0; max-width: 64ch; color: var(--color-text-muted); line-height: 1.75; font-size: .94rem; }
+  details:first-child { border-top: 1px solid var(--rule); }
+  @media (min-width: 820px) {
+    section { grid-template-columns: 2fr 3fr; gap: 5vw; }
+    details:first-child { border-top: 0; }
+    details:first-child summary { padding-top: .1rem; }
   }
 </style>

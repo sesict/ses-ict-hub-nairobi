@@ -1,274 +1,160 @@
 ---
-import { Image } from 'astro:assets';
-import { buildImageOnError, getSiteAssets } from '../lib/siteAssets';
+import StoreIcon from './home/StoreIcon.astro';
 import { footerContactLinks, mainShopLinks, paymentMethods, storefrontDetails, supportLinks } from '../lib/storefront';
 
 const year = new Date().getFullYear();
-const siteAssets = getSiteAssets(import.meta.env.PUBLIC_SUPABASE_URL);
-const logoImage = siteAssets.logo;
-const logoOnError = buildImageOnError(logoImage.fallback);
-const logoWidth = 96;
-const logoHeight = 96;
-const companyLinks = [
+const contacts = footerContactLinks.map(link => {
+  if (link.href.startsWith('tel:')) return { ...link, icon: 'call' as const, label: storefrontDetails.phone };
+  if (link.href.startsWith('mailto:')) return { ...link, icon: 'mail' as const, label: storefrontDetails.email };
+  return { ...link, icon: 'chat' as const };
+});
+const shop = [...mainShopLinks, { label: 'Browse Shop', href: '/shop' }, { label: 'Featured', href: '/shop?sort=featured' }];
+const legal = supportLinks.filter(link => ['/privacy-policy', '/terms', '/data-deletion'].includes(link.href));
+const support = [
+  ...supportLinks.filter(link => !legal.includes(link)),
   { label: 'Blog', href: '/blog' },
-  { label: 'Contact', href: '/contact' },
-  { label: 'Track Order', href: '/track' },
-  { label: 'FAQ', href: '/faq' }
+  { label: 'Cart', href: '/cart' },
+  { label: 'Sign In', href: '/auth/login' }
+];
+const groups = [
+  { id: 'shop', title: 'Shop', links: shop },
+  { id: 'support', title: 'Help & account', links: support }
 ];
 ---
 
-<footer class="site-footer">
-  <div class="container footer-top">
-    <section class="footer-brand">
-      <a href="/" class="footer-logo" aria-label="SES ICT HUB home">
-        <Image
-          src={logoImage.src}
-          alt="SES ICT HUB logo"
-          width={logoWidth}
-          height={logoHeight}
-          class="footer-logo-image"
-          loading="lazy"
-          decoding="async"
-          onerror={logoOnError}
-        />
-      </a>
-
-      <div class="footer-brand-copy">
-        <h2>{storefrontDetails.brandName}</h2>
-        <p>
-          Clear prices, honest stock updates, and help from our team when you need it.
-        </p>
-      </div>
-
-      <div class="footer-socials" aria-label="Contact and social actions">
-        {footerContactLinks.map((link) => (
-          <a href={link.href} class={`footer-social-link ${link.tone || 'neutral'}`}>{link.label}</a>
-        ))}
-      </div>
-
-      <div class="footer-payments" aria-label="Payment methods">
-        {paymentMethods.map((method) => (
-          <span class="footer-payment-pill">{method}</span>
-        ))}
-      </div>
-    </section>
-
-    <div class="footer-links-grid">
-      <nav class="footer-column" aria-labelledby="footer-shop-title">
-        <h3 id="footer-shop-title">Shop</h3>
-        <ul role="list">
-          {mainShopLinks.map((link) => (
-            <li><a href={link.href}>{link.label}</a></li>
+<footer class:list={['site-footer', { homepage: Astro.url.pathname === '/' }]}>
+  <div class="footer-inner">
+    <div class="directory">
+      <section aria-label="SES ICT HUB contact details">
+        <a href="/" class="wordmark" aria-label="SES ICT HUB home">
+          <img src="/site-assets/ses-logo-header.svg" width="96" height="36" alt="SES" loading="lazy" decoding="async" />
+          ICT HUB
+        </a>
+        <address>
+          <StoreIcon name="pin" size={20} />{storefrontDetails.fullLocation}
+        </address>
+        <div class="contacts">
+          {contacts.map(link => (
+            <a href={link.href}>
+              <StoreIcon name={link.icon} size={19} />
+              {link.label}
+            </a>
           ))}
-          <li><a href="/shop">Browse Shop</a></li>
-          <li><a href="/shop?sort=featured">Featured</a></li>
-        </ul>
-      </nav>
-
-      <nav class="footer-column" aria-labelledby="footer-support-title">
-        <h3 id="footer-support-title">Support</h3>
-        <ul role="list">
-          {supportLinks.map((link) => (
-            <li><a href={link.href}>{link.label}</a></li>
-          ))}
-          <li><a href="/cart">Cart</a></li>
-          <li><a href="/auth/login">Sign In</a></li>
-        </ul>
-      </nav>
-
-      <nav class="footer-column" aria-labelledby="footer-company-title">
-        <h3 id="footer-company-title">Company</h3>
-        <ul role="list">
-          {companyLinks.map((link) => (
-            <li><a href={link.href}>{link.label}</a></li>
-          ))}
-        </ul>
-      </nav>
-    </div>
-  </div>
-
-  <div class="container footer-bottom">
-    <div class="footer-contact-stack">
-      <p>{storefrontDetails.fullLocation}</p>
-      <div class="footer-contact-inline">
-        <a href={`tel:${storefrontDetails.phone.replace(/\s+/g, '')}`}>{storefrontDetails.phone}</a>
-        <a href={`mailto:${storefrontDetails.email}`}>{storefrontDetails.email}</a>
-      </div>
+        </div>
+      </section>
+      {groups.map(({id, title, links}) => (
+        <nav aria-label={title}>
+          <h3>
+            <span>{title}</span>
+            <button type="button" aria-expanded="false" aria-controls={`footer-${id}`}>
+              {title} <StoreIcon name="down" size={18} />
+            </button>
+          </h3>
+          <ul id={`footer-${id}`} class={id} role="list">
+            {links.map(link => <li><a href={link.href}>{link.label}</a></li>)}
+          </ul>
+        </nav>
+      ))}
     </div>
 
-    <div class="footer-legal">
-      <p>&copy; {year} {storefrontDetails.brandName}. All rights reserved.</p>
+    <div class="service">
+      <div class="methods" aria-label="Payment methods">
+        <StoreIcon name="payment" size={20} />
+        {paymentMethods.map(method => <span>{method}</span>)}
+      </div>
       <p>{storefrontDetails.deliverySummary}</p>
+    </div>
+    <div class="base">
+      <p>&copy; {year} {storefrontDetails.brandName}. All rights reserved.</p>
+      <nav aria-label="Legal">
+        {legal.map(link => <a href={link.href}>{link.label}</a>)}
+      </nav>
     </div>
   </div>
 </footer>
 
+<script>
+  const directory = document.querySelector('.site-footer .directory');
+  directory?.querySelectorAll('button').forEach(button => {
+    button.addEventListener('click', () => {
+      button.setAttribute('aria-expanded', String(button.getAttribute('aria-expanded') !== 'true'));
+    });
+  });
+  directory?.classList.add('interactive');
+</script>
+
 <style>
   .site-footer {
     margin-top: clamp(4rem, 7vw, 6rem);
-    padding-top: clamp(2.6rem, 5vw, 4rem);
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    background: linear-gradient(180deg, #061633, #030712 72%);
-    color: #ffffff;
+    background: #151514;
+    color: #c1bfba;
+    font-size: .9rem;
   }
-
-  .footer-top {
+  .homepage { margin-top: 0; }
+  .footer-inner { width: min(90%, 1320px); margin-inline: auto; }
+  .directory {
     display: grid;
     gap: 2rem;
-    padding-bottom: 2rem;
+    padding-block: clamp(2.4rem, 4.3vw, 4.4rem);
   }
-
-  .footer-brand {
-    display: grid;
-    gap: 1rem;
-  }
-
-  .footer-logo {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: clamp(5.2rem, 18vw, 6.8rem);
-    height: clamp(3.35rem, 11vw, 4.35rem);
-    padding: 0.18rem 0.4rem;
-    border-radius: 1.2rem;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    background: rgba(255, 255, 255, 0.94);
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.24);
-    overflow: hidden;
-  }
-
-  .footer-logo-image {
-    width: 100%;
-    height: 100%;
-    display: block;
-    object-fit: contain;
-    transform: scale(2.45);
-    transform-origin: center;
-  }
-
-  .footer-brand-copy {
-    display: grid;
-    gap: 0.7rem;
-    max-width: 34rem;
-  }
-
-  .footer-brand-copy h2 {
-    color: #ffffff;
-    font-size: clamp(1.45rem, 3vw, 1.85rem);
-    letter-spacing: -0.04em;
-  }
-
-  .footer-brand-copy p {
-    color: rgba(226, 232, 240, 0.76);
-  }
-
-  .footer-socials,
-  .footer-payments,
-  .footer-contact-inline {
+  a { display: inline-flex; align-items: center; min-height: 44px; }
+  a:hover { color: white; text-decoration: underline; text-underline-offset: 4px; }
+  a:focus-visible { outline: 2px solid #ebd9c2; outline-offset: 2px; }
+  .wordmark { color: white; font-size: .95rem; font-weight: 800; letter-spacing: .06em; gap: .65rem; }
+  .wordmark img { filter: brightness(0) invert(1); width: 5.6rem; }
+  address, .contacts a { display: flex; gap: .8rem; }
+  address { font-style: normal; margin: 1.2rem 0 .7rem; max-width: 37ch; line-height: 1.7; }
+  address :global(svg) { margin-top: .18rem; }
+  .contacts { display: grid; justify-items: start; }
+  .site-footer :global(svg) { flex-shrink: 0; color: #dfc8ab; }
+  h3 { color: white; margin: .6rem 0 1rem; font-size: 1.05rem; font-weight: 700; letter-spacing: -.025em; }
+  ul { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 1rem; }
+  .service, .base {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.7rem;
-  }
-
-  .footer-social-link,
-  .footer-payment-pill {
-    display: inline-flex;
+    justify-content: space-between;
     align-items: center;
-    min-height: 2.5rem;
-    padding: 0.55rem 0.9rem;
-    border-radius: 999px;
-    font-size: 0.88rem;
-    font-weight: 800;
+    gap: .8rem 1.5rem;
+    border-top: 1px solid #ffffff2b;
+    padding-block: 1.35rem;
+    font-size: .8rem;
   }
-
-  .footer-social-link {
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.86);
-  }
-
-  .footer-social-link.whatsapp {
-    border-color: rgba(37, 211, 102, 0.35);
-    color: #b6f5d4;
-  }
-
-  .footer-payment-pill {
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.88);
-  }
-
-  .footer-links-grid {
-    display: grid;
-    gap: 1.5rem;
-  }
-
-  .footer-column {
-    display: grid;
-    gap: 0.85rem;
-    align-content: start;
-  }
-
-  .footer-column h3 {
-    color: #ffffff;
-    font-size: 0.96rem;
-  }
-
-  .footer-column ul {
-    display: grid;
-    gap: 0.7rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  .footer-column a,
-  .footer-contact-stack p,
-  .footer-contact-inline a,
-  .footer-legal p {
-    color: rgba(226, 232, 240, 0.72);
-  }
-
-  .footer-column a:hover,
-  .footer-contact-inline a:hover {
-    color: #ffffff;
-  }
-
-  .footer-bottom {
-    display: grid;
-    gap: 1rem;
-    padding-block: 1rem 1.5rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
-  .footer-contact-stack {
-    display: grid;
-    gap: 0.6rem;
-  }
-
-  .footer-legal {
-    display: grid;
-    gap: 0.35rem;
-  }
-
-  @media (min-width: 860px) {
-    .footer-top {
-      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-      align-items: start;
-    }
-
-    .footer-links-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 1080px) {
-    .footer-bottom {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
+  .methods, .base nav { display: flex; flex-wrap: wrap; gap: .5rem clamp(.8rem, 1.8vw, 2rem); align-items: center; }
+  .methods { color: #f6f3ee; font-weight: 650; }
+  .base { color: #aca9a4; padding-block: 1.1rem 5rem; }
+  .base nav { order: -1; }
+  h3 button { display: none; }
+  @media (max-width: 679px) {
+    .directory.interactive { gap: 0; padding-bottom: 0; }
+    .interactive section { margin-bottom: 1.5rem; }
+    .interactive nav { border-top: 1px solid #ffffff2b; }
+    .interactive h3 { margin: 0; }
+    .interactive h3 span, .interactive nav:has([aria-expanded=false]) ul { display: none; }
+    .interactive button {
+      display: flex;
       justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      padding: 1.2rem 0;
+      font-size: .95rem;
+      color: inherit;
     }
-
-    .footer-legal {
-      text-align: right;
-    }
+    .interactive button[aria-expanded=true] :global(svg) { transform: rotate(180deg); }
+    .interactive ul { padding-bottom: 1rem; }
+  }
+  @media (min-width: 680px) {
+    .directory { grid-template-columns: 1fr 1.5fr; }
+    .directory section { grid-row: span 2; }
+    .base { padding-bottom: 2.5rem; }
+    .base nav { order: 0; }
+  }
+  @media (min-width: 900px) {
+    .directory { grid-template-columns: 1.3fr 1.5fr .65fr; column-gap: 5vw; }
+    .directory section { grid-row: auto; }
+    .support { grid-template-columns: 1fr; }
+  }
+  @media (min-width: 1100px) {
+    .directory { grid-template-columns: 1fr 1.65fr .52fr; }
+    .shop { grid-template-columns: repeat(3, 1fr); }
   }
 </style>

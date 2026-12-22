@@ -720,25 +720,46 @@
   }
 }
 
-.home-page .section-heading .title,
-.home-page .home-faq__head h2,
-.home-page .section-title {
-  font-family: Georgia, 'Times New Roman', serif;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -.04em;
+/* Shared typography and rhythm below Shop by Category. */
+.home-page {
+  --paper: #f8f5ef;
+  --rule: #ded7cc;
+  --display: Georgia, 'Times New Roman', serif;
+  --section-space: clamp(3rem, 5.4vw, 5.5rem);
 }
-.home-page .section-heading .copy { text-align: center; justify-items: center; }
-.home-page .use-cases, .home-page .home-faq, .home-page .testimonials { background: #f8f5f0; }
-.home-page .collection-card, .home-page .condition-split .condition-panel, .home-page .home-faq details {
-  border-color: #eae3d9;
-  background: #fff;
+
+.home-page .editorial-width {
+  width: min(90%, 1320px);
+  margin-inline: auto;
 }
-.home-page .condition-split .refurbished, .home-page .collection-product, .home-page .brand-strip__item { background: #f8f5f0; }
-.home-page .brand-strip__item { border-color: transparent; filter: grayscale(1); }
-.home-page .brand-strip__item:hover { filter: none; }
-.home-page .newsletter-shell { background: #181716; }
-.home-page .newsletter .pill-button.primary { background: #f6ecdf; color: #161514; }
+
+.home-page .editorial-label {
+  font-size: .7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .18em;
+  color: #796348;
+  margin-bottom: .65rem;
+}
+
+.home-page .editorial-title {
+  font: 500 clamp(2.1rem, 3.65vw, 3.8rem)/1.07 var(--display);
+  letter-spacing: -.045em;
+  text-wrap: balance;
+}
+
+.home-page .editorial-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .8rem;
+  min-height: 44px;
+  font-size: .88rem;
+  font-weight: 750;
+}
+
+.home-page .editorial-link svg { transition: transform .2s ease; }
+.home-page .editorial-link:hover svg { transform: translateX(.25rem); }
+
 body:has(.home-page) .floating-chat { bottom: 1rem; }
 body:has(.home-page) .floating-chat strong { display: none; }
 body:has(.home-page) .floating-chat .chat-button { width: 48px; height: 48px; padding: 0; box-shadow: 0 4px 18px #0002; }

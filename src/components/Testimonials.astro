@@ -1,129 +1,52 @@
 ---
-import { getInitials, toTitleCase } from '../lib/productPresentation';
 import type { HomeTestimonial } from '../lib/homepageContent';
 
-const { items = [] } = Astro.props as {
-  items?: HomeTestimonial[];
-};
-
-function formatPersonaLabel(value: string) {
-  const normalized = String(value || '').trim();
-  return normalized ? toTitleCase(normalized) : 'Verified buyer';
-}
+const { items = [] } = Astro.props as { items?: HomeTestimonial[] };
 ---
 
 {items.length > 0 && (
-  <section class="testimonials section" aria-labelledby="testimonials-title">
-    <div class="container">
-      <div class="section-intro">
-        <p class="section-kicker">Customer reviews</p>
-        <h2 id="testimonials-title" class="section-title">What shoppers say after buying from SES ICT HUB</h2>
-        <p class="section-copy">
-          Short notes from customers who needed clear specs, quick delivery, and practical support.
-        </p>
-      </div>
-
-      <div class="testimonial-grid" aria-label="Customer review carousel">
-        {items.map((item) => (
-          <article class="testimonial-card surface-card">
-            <div class="testimonial-stars" aria-label={`${item.rating} out of 5 stars`}>
-              {Array.from({ length: 5 }).map((_, index) => (
-                <span class={index < item.rating ? 'filled' : ''}>★</span>
-              ))}
-            </div>
-            <p class="testimonial-quote">{item.quote}</p>
-            <div class="testimonial-meta">
-              <span class="testimonial-avatar">{getInitials(item.name)}</span>
-              <div>
-                <strong>{item.name}</strong>
-                <span>{formatPersonaLabel(item.persona)}</span>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
+  <section class="editorial-width" aria-labelledby="testimonials-title">
+    <p class="editorial-label">Customer reviews</p>
+    <h2 id="testimonials-title" class="editorial-title">In Their Words</h2>
+    <div class="reviews">
+      {items.map(item => (
+        <figure>
+          <div class="stars" role="img" aria-label={`${item.rating} out of 5 stars`}>
+            {Array.from({length: 5}, (_, i) => (
+              <svg viewBox="0 0 24 24" width="17" height="17" fill={i < item.rating ? 'currentColor' : 'none'}
+                stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+                <path d="m12 2 3 6.6 7 .8-5.2 5 1.4 7.1-6.2-3.6-6.2 3.6 1.4-7.1-5.2-5 7-.8Z" />
+              </svg>
+            ))}
+          </div>
+          <blockquote>“{item.quote}”</blockquote>
+          <figcaption><strong>{item.name}</strong> <span>{item.persona}</span></figcaption>
+        </figure>
+      ))}
     </div>
   </section>
 )}
 
 <style>
-  .testimonials {
-    background: linear-gradient(180deg, rgba(248, 250, 252, 0.96), rgba(255, 255, 255, 1));
+  section { padding-block: var(--section-space); text-align: center; }
+  .reviews { display: grid; margin-top: clamp(2rem, 3.3vw, 3.6rem); gap: 1.6rem; }
+  figure { display: flex; flex-direction: column; align-items: center; margin: 0; }
+  figure + figure { border-top: 1px solid var(--rule); padding-top: 1.6rem; }
+  .stars { display: flex; gap: .26rem; color: #a77537; }
+  blockquote {
+    margin: 1rem auto;
+    max-width: 29ch;
+    font: 400 clamp(1.24rem, 1.65vw, 1.65rem)/1.4 var(--display);
+    letter-spacing: -.018em;
+    text-wrap: balance;
   }
-
-  .testimonial-grid {
-    display: flex;
-    gap: 1rem;
-    overflow-x: auto;
-    padding-block: 0.25rem 0.85rem;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-  }
-
-  .testimonial-grid::-webkit-scrollbar {
-    display: none;
-  }
-
-  .testimonial-card {
-    display: grid;
-    flex: 0 0 min(88vw, 23rem);
-    gap: 1rem;
-    padding: 1.35rem;
-    scroll-snap-align: start;
-  }
-
-  .testimonial-stars {
-    display: inline-flex;
-    gap: 0.2rem;
-    color: rgba(148, 163, 184, 0.55);
-  }
-
-  .testimonial-stars .filled {
-    color: #f59e0b;
-  }
-
-  .testimonial-quote {
-    color: var(--color-text);
-    font-weight: 600;
-  }
-
-  .testimonial-meta {
-    display: flex;
-    align-items: center;
-    gap: 0.8rem;
-  }
-
-  .testimonial-avatar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 3rem;
-    height: 3rem;
-    border-radius: 50%;
-    background: rgba(37, 99, 235, 0.12);
-    color: var(--color-primary);
-    font-weight: 800;
-  }
-
-  .testimonial-meta div {
-    display: grid;
-    gap: 0.15rem;
-  }
-
-  .testimonial-meta span:last-child {
-    color: var(--color-text-muted);
-    font-size: 0.9rem;
-  }
-
+  figcaption { margin-top: auto; font-size: .88rem; }
+  span { color: var(--color-text-muted); }
+  span::before { content: '·'; margin-inline: .42rem; }
   @media (min-width: 780px) {
-    .testimonial-card {
-      flex-basis: min(44vw, 24rem);
-    }
-  }
-
-  @media (min-width: 1160px) {
-    .testimonial-card {
-      flex-basis: calc((100% - 2rem) / 3);
-    }
+    .reviews { grid-template-columns: repeat(3, 1fr); gap: 0; }
+    figure { padding-inline: clamp(1.2rem, 2.9vw, 3rem); }
+    figure + figure { border-top: 0; border-left: 1px solid var(--rule); padding-top: 0; }
+    blockquote { margin-block: 1.35rem 1.6rem; }
   }
 </style>
