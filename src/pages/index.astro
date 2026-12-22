@@ -4,7 +4,6 @@ import Layout from '../layouts/Layout.astro';
 import HomeHero from '../components/home/HomeHero.astro';
 import FeaturedCategories from '../components/home/FeaturedCategories.astro';
 import FeaturedDeals from '../components/home/FeaturedDeals.astro';
-import WhyBuyFromSES from '../components/home/WhyBuyFromSES.astro';
 import BrandStrip from '../components/home/BrandStrip.astro';
 import SplitPromoBanners from '../components/home/SplitPromoBanners.astro';
 import HomeFaq from '../components/home/HomeFaq.astro';
@@ -13,24 +12,25 @@ import UseCaseCollections from '../components/home/UseCaseCollections.astro';
 import Testimonials from '../components/Testimonials.astro';
 import Newsletter from '../components/Newsletter.astro';
 import { getHomepageProducts } from '../lib/catalog';
+import { isEmergencyCatalogMode } from '../lib/emergency-mode';
+import { collectionProducts, featuredProducts } from '../lib/homepageProducts';
 import { homepageTestimonials } from '../lib/homepageContent';
 import { buildUseCaseCollections, getHomepageCategoryStartingPrices, getInventorySummary, selectHomepageDeals } from '../lib/homepage';
 import { storefrontDetails } from '../lib/storefront';
-import { getCatalogCategoryKey } from '../lib/catalog';
-import { getPrimaryImage } from '../lib/images';
 
 const publicSupabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 Astro.response.headers.set('Cache-Control', 'no-store');
 const catalogProducts = await getHomepageProducts(Astro.locals);
-const featuredDeals = selectHomepageDeals(catalogProducts);
+// Storage is unavailable during the incident. Limit only the photo-led
+// homepage displays to exact matches with locally bundled product photos.
+const emergencyMode = isEmergencyCatalogMode();
+const featuredDeals = emergencyMode
+  ? catalogProducts.filter(product => product.in_stock && Object.hasOwn(featuredProducts, product.slug))
+  : selectHomepageDeals(catalogProducts);
 const categoryStartingPrices = getHomepageCategoryStartingPrices(catalogProducts);
-const categoryImages = Object.fromEntries(
-  Object.keys(categoryStartingPrices).map((category) => {
-    const product = catalogProducts.find((item) => getCatalogCategoryKey(item) === category);
-    return [category, product ? getPrimaryImage(product, { publicSupabaseUrl }) : ''];
-  })
-);
-const collections = buildUseCaseCollections(catalogProducts);
+const collections = buildUseCaseCollections(emergencyMode
+  ? catalogProducts.filter(product => Object.hasOwn(collectionProducts, product.slug))
+  : catalogProducts);
 const inventory = getInventorySummary(catalogProducts);
 const storeStructuredData = {
   '@context': 'https://schema.org',
@@ -60,30 +60,15 @@ const storeStructuredData = {
   structuredData={storeStructuredData}
 >
   <div class="home-page">
-    <form class="home-mobile-search" action="/search" role="search">
-      <label for="home-search">Search products</label>
-      <div><input id="home-search" name="q" type="search" placeholder="Search the catalog" /><button type="submit">Search</button></div>
-    </form>
-    <HomeHero />
-    <WhyBuyFromSES />
-    <FeaturedCategories startingPrices={categoryStartingPrices} categoryImages={categoryImages} />
+    <HomeHero startingPrices={categoryStartingPrices} />
     <FeaturedDeals products={featuredDeals} publicSupabaseUrl={publicSupabaseUrl} />
+    <FeaturedCategories startingPrices={categoryStartingPrices} />
     <UseCaseCollections collections={collections} />
     <BrandStrip />
     <SplitPromoBanners />
     <RefurbishedVsBrandNew brandNewCount={inventory.brandNewCount} refurbishedCount={inventory.refurbishedCount} />
-    <HomeFaq />
     <Testimonials items={homepageTestimonials} />
+    <HomeFaq />
     <Newsletter />
   </div>
 </Layout>
-
-<style>
-  .home-mobile-search { display: grid; gap: 0.45rem; padding: 1rem var(--storefront-gutter); background: #fff; }
-  .home-mobile-search label { color: #0b1220; font-weight: 800; }
-  .home-mobile-search div { display: flex; gap: 0.5rem; }
-  .home-mobile-search input { min-width: 0; flex: 1; min-height: 3rem; padding: 0.7rem 0.8rem; border: 1px solid #cbd5e1; border-radius: 0.7rem; font-size: 1rem; }
-  .home-mobile-search button { min-height: 3rem; padding: 0.7rem 1rem; border: 0; border-radius: 0.7rem; background: #155dfc; color: #fff; font-weight: 800; }
-  .home-mobile-search :is(input, button):focus-visible { outline: 3px solid #36f4a4; outline-offset: 2px; }
-  @media (min-width: 681px) { .home-mobile-search { display: none; } }
-</style>

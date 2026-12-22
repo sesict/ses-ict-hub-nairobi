@@ -1,4 +1,5 @@
 ---
+import StoreIcon from './StoreIcon.astro';
 import { buildBrandFilterHref } from '../../lib/filters';
 import { getBrandLogoSource } from '../../lib/siteAssets';
 
@@ -9,121 +10,121 @@ const brandItems = brands.map((brand) => ({
   href: buildBrandFilterHref(brand, { sort: 'featured', in_stock: 1 }),
   logo: getBrandLogoSource(brand, publicSupabaseUrl)
 }));
-const tickerBrands = [...brandItems, ...brandItems];
-const logoOnError = 'this.remove();';
 ---
 
-<section class="brand-strip" aria-label="Shop popular brands">
-  <div class="brand-strip__label">Popular brands</div>
-  <div class="brand-strip__viewport">
-    <div class="brand-strip__track">
-      {tickerBrands.map((brand) => (
-        <a href={brand.href} class="brand-strip__item" aria-label={`Browse ${brand.label} products`} data-brand-logo>
-          {brand.logo && (
-            <img
-              src={brand.logo.src}
-              alt={`${brand.label} logo`}
-              loading="lazy"
-              decoding="async"
-              onerror={logoOnError}
-            />
-          )}
-          <span>{brand.label}</span>
-        </a>
-      ))}
+<section class="editorial-width" aria-labelledby="brands-title" aria-roledescription="carousel" data-brands>
+  <header>
+    <h2 id="brands-title">Shop by Brand</h2>
+    <div class="controls" hidden>
+      <button type="button" aria-label="Previous brands" data-prev><StoreIcon name="arrow" size={19} /></button>
+      <button type="button" aria-label="Pause brand carousel" data-play>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path class="pause" d="M3 2h3.5v12H3zm6.5 0H13v12H9.5z" />
+          <path class="play" d="M3 1l11 7-11 7z" />
+        </svg>
+      </button>
+      <button type="button" aria-label="Next brands" data-next><StoreIcon name="arrow" size={19} /></button>
     </div>
+  </header>
+  <div class="track">
+    {brandItems.map(({label, href, logo}) => (
+      <a href={href} aria-label={`Browse ${label} products`} data-brand-logo
+        class:list={{compact: ['HP', 'Apple', 'Lenovo', 'Dell'].includes(label)}}>
+        {logo && <img src={logo.src} alt="" width="112" height="112" loading="lazy" decoding="async" onerror="this.remove()" />}
+        <span>{label}</span>
+      </a>
+    ))}
   </div>
 </section>
 
+<script>
+  const brands = document.querySelector<HTMLElement>('[data-brands]');
+  if (brands) {
+    const track = brands.querySelector<HTMLElement>('.track')!;
+    const play = brands.querySelector<HTMLButtonElement>('[data-play]')!;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: number | undefined;
+    let inView = false;
+    let playing = !reducedMotion.matches;
+    function move(direction: number) {
+      const end = track.scrollWidth - track.clientWidth;
+      const step = track.firstElementChild!.getBoundingClientRect().width;
+      const target = track.scrollLeft + direction * step;
+      const left = target > end + 1 ? 0 : target < -1 ? end : target;
+      track.scrollTo({ left, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+    }
+    function update() {
+      window.clearInterval(timer);
+      play.toggleAttribute('data-paused', !playing);
+      play.setAttribute('aria-label', playing ? 'Pause brand carousel' : 'Play brand carousel');
+      if (playing && inView && !track.matches(':hover') && !document.hidden) {
+        timer = window.setInterval(() => move(1), 3500);
+      }
+    }
+    function pause() {
+      playing = false;
+      update();
+    }
+    brands.querySelector<HTMLElement>('.controls')!.hidden = false;
+    brands.querySelector('[data-prev]')!.addEventListener('click', () => { pause(); move(-1); });
+    brands.querySelector('[data-next]')!.addEventListener('click', () => { pause(); move(1); });
+    play.addEventListener('click', () => { playing = !playing; update(); });
+    track.addEventListener('focusin', pause);
+    track.addEventListener('pointerdown', pause);
+    track.addEventListener('mouseenter', () => window.clearInterval(timer));
+    track.addEventListener('mouseleave', update);
+    document.addEventListener('visibilitychange', update);
+    reducedMotion.addEventListener('change', pause);
+    new IntersectionObserver(([entry]) => {
+      inView = entry?.isIntersecting ?? false;
+      update();
+    }).observe(track);
+  }
+</script>
+
 <style>
-  .brand-strip {
+  section { padding-block: clamp(2rem, 3.4vw, 3.3rem); border-bottom: 1px solid var(--rule); }
+  header { display: flex; justify-content: space-between; align-items: center; gap: .4rem; margin-bottom: 1.3rem; }
+  h2 { font: 500 clamp(1.52rem, 2.7vw, 2.7rem)/1.12 var(--display); letter-spacing: -.045em; }
+  .controls:not([hidden]) { display: flex; gap: clamp(0rem, .6vw, .6rem); }
+  button {
     display: grid;
-    gap: 0.85rem;
-    overflow: hidden;
-    padding-block: 1rem;
-    border-block: 1px solid rgba(226, 232, 240, 0.82);
-    background: #ffffff;
-  }
-
-  .brand-strip__label {
-    width: min(calc(100% - 2 * var(--storefront-gutter)), var(--storefront-content-width));
-    margin-inline: auto;
-    color: #64748b;
-    font-size: 0.72rem;
-    font-weight: 900;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-  }
-
-  .brand-strip__viewport {
-    overflow: hidden;
-    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  }
-
-  .brand-strip__track {
-    display: flex;
-    width: max-content;
-    gap: 0.75rem;
-    padding-inline: 1rem;
-    animation: brandTrack 36s linear infinite;
-  }
-
-  .brand-strip:hover .brand-strip__track {
-    animation-play-state: paused;
-  }
-
-  .brand-strip__item {
-    display: inline-grid;
     place-items: center;
-    min-width: 8.6rem;
-    min-height: 4.15rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid rgba(226, 232, 240, 0.92);
-    border-radius: 0.75rem;
-    background: #f8fafc;
-    color: #111827;
-    font-size: 0.82rem;
-    font-weight: 900;
-    text-transform: uppercase;
+    width: 44px;
+    height: 44px;
+    color: inherit;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
   }
-
-  .brand-strip__item img {
-    max-width: 5.7rem;
-    max-height: 2.2rem;
-    object-fit: contain;
+  [data-prev] :global(svg) { transform: rotate(180deg); }
+  [data-play] { border: none; }
+  [data-paused] .pause, [data-play]:not([data-paused]) .play { display: none; }
+  button:is(:hover, :focus-visible) { background: var(--color-text); color: white; }
+  .track {
+    --visible: 3;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-inline: contain;
   }
-
-  .brand-strip__item img + span {
-    display: none;
+  a {
+    display: grid;
+    place-items: center;
+    flex: 0 0 calc(100% / var(--visible));
+    height: clamp(4.25rem, 7vw, 6.5rem);
+    scroll-snap-align: start;
+    font-size: .84rem;
+    filter: grayscale(1);
+    opacity: .85;
+    outline-offset: -3px;
+    background: linear-gradient(var(--rule) 0 0) left center / 1px 55% no-repeat;
   }
-
-  @keyframes brandTrack {
-    to {
-      transform: translateX(-50%);
-    }
-  }
-
-  @media (max-width: 680px) {
-    .brand-strip__track {
-      overflow-x: auto;
-      width: auto;
-      animation: none;
-      scroll-snap-type: x proximity;
-      scrollbar-width: none;
-    }
-
-    .brand-strip__track::-webkit-scrollbar {
-      display: none;
-    }
-
-    .brand-strip__item {
-      scroll-snap-align: center;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .brand-strip__track {
-      animation: none;
-    }
-  }
+  a:is(:hover, :focus-visible) { opacity: 1; filter: none; }
+  img { width: min(82%, 7rem); height: inherit; object-fit: contain; }
+  .compact img { width: min(56%, 5.25rem); }
+  img + span { display: none; }
+  @media (min-width: 540px) { .track { --visible: 4; } }
+  @media (min-width: 760px) { .track { --visible: 5; } }
+  @media (min-width: 1000px) { .track { --visible: 7; } }
 </style>

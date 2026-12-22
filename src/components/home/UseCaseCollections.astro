@@ -1,119 +1,150 @@
 ---
 import type { HomepageUseCaseCollection } from '../../types/catalog';
-import Button from '../ui/Button.astro';
-import PriceBlock from '../ui/PriceBlock.astro';
-import SectionHeading from '../ui/SectionHeading.astro';
+import { getProductSpecChips } from '../../lib/catalog';
+import { collectionProducts } from '../../lib/homepageProducts';
+import { getPrimaryImage } from '../../lib/images';
+import { formatKES } from '../../lib/pricing';
+import StoreIcon from './StoreIcon.astro';
 
-interface Props {
-  collections: HomepageUseCaseCollection[];
-}
-
-const { collections } = Astro.props as Props;
+interface Props { collections: HomepageUseCaseCollection[] }
+const { collections } = Astro.props;
+type Selection = { label: string; icon: 'study' | 'office' | 'refresh' | 'printers' | 'phone' | 'laptops'; image: string; action: string };
+const selections: Record<string, Selection> = {
+  'student-laptops': { label: 'Study', icon: 'study', image: 'study-space', action: 'Shop student laptops' },
+  'office-setup-essentials': { label: 'Office', icon: 'office', image: 'banner-office-setup-1280', action: 'Shop office essentials' },
+  'best-refurbished-deals': { label: 'Refurbished', icon: 'refresh', image: 'renewed-laptops', action: 'Shop refurbished' },
+  'printers-for-small-business': { label: 'Printing', icon: 'printers', image: 'hero-printers-1280', action: 'Shop printers' },
+  'popular-smartphones': { label: 'Mobile', icon: 'phone', image: 'category-smartphones', action: 'Shop phones' }
+};
+const publicSupabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 ---
 
 {collections.length > 0 && (
-  <section class="use-cases section">
-    <div class="container">
-      <SectionHeading
-        eyebrow="Shop By Need"
-        title="Find a device for the job."
-        description="Browse practical picks from current catalog listings."
-      />
-
-      <div class="grid">
-        {collections.map((collection) => (
-          <article class="collection-card">
-            <div class="collection-head">
-              <div>
-                <h3>{collection.title}</h3>
-                <p>{collection.description}</p>
-              </div>
-              <Button href={collection.href} variant="ghost" size="sm">Browse</Button>
-            </div>
-
-            <div class="collection-products">
-              {collection.products.map((product) => (
-                <a href={`/product/${product.slug}`} class="collection-product">
-                  <div class="collection-product-copy">
-                    <strong>{product.title}</strong>
-                    <span>{product.category}</span>
-                  </div>
-                  <PriceBlock product={product} compact showSavings={false} />
+  <section class="use-cases" aria-labelledby="needs-heading">
+    <div class="editorial-width">
+      <p class="editorial-label">Shop by need</p>
+      <h2 id="needs-heading" class="editorial-title">Find the Right Device</h2>
+      <fieldset>
+        <legend class="sr-only">Choose a collection</legend>
+        {collections.map((collection, index) => {
+          const choice = selections[collection.id] ?? {
+            label: collection.title, icon: 'laptops', image: 'study-space', action: 'Browse collection'
+          };
+          return (
+            <>
+              <label>
+                <input class="sr-only" type="radio" name="shopping-need" value={collection.id}
+                  checked={index === 0} aria-controls={collection.id} />
+                <StoreIcon name={choice.icon} size={18} />{choice.label}
+              </label>
+              <article id={collection.id}>
+                <a class="scene" href={collection.href}>
+                  <img src={`/site-assets/${choice.image}.webp`} width="1152" height="648" alt="" loading="lazy" decoding="async" />
+                  <span class="editorial-link">{choice.action} <StoreIcon name="arrow" size={18} /></span>
                 </a>
-              ))}
-            </div>
-          </article>
-        ))}
-      </div>
+                <div class="picks">
+                  <h3>{collection.title}</h3>
+                  {collection.products.map(product => {
+                    const display = collectionProducts[product.slug];
+                    const image = display ? `/site-assets/featured/${display[0]}.webp` : getPrimaryImage(product, { publicSupabaseUrl });
+                    return (
+                      <a class="pick" href={`/product/${product.slug}`}>
+                        <img src={image} alt="" width="96" height="96" loading="lazy" decoding="async" />
+                        <span>
+                          <strong>{display?.[1] || product.title}</strong>
+                          <small>{display?.[2] || getProductSpecChips(product).join(' · ')}</small>
+                        </span>
+                        <b>{formatKES(product.price_kes)}</b>
+                        <StoreIcon name="arrow" size={17} />
+                      </a>
+                    );
+                  })}
+                </div>
+              </article>
+            </>
+          );
+        })}
+      </fieldset>
     </div>
   </section>
 )}
 
 <style>
-  .use-cases {
-    background: linear-gradient(180deg, rgba(248, 250, 252, 0.9), rgba(255, 255, 255, 1));
+  .use-cases { background: var(--paper); padding-block: var(--section-space); text-align: center; }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .55rem;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    margin: 1.6rem 0 0;
   }
-
-  .grid {
-    display: grid;
-    gap: 1rem;
-  }
-
-  .collection-card {
-    display: grid;
-    gap: 1rem;
-    padding: 1.2rem;
-    border: 1px solid rgba(203, 213, 225, 0.74);
-    border-radius: calc(var(--radius-card) + 0.15rem);
-    background: rgba(255, 255, 255, 0.94);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .collection-head {
-    display: grid;
-    gap: 0.8rem;
-  }
-
-  .collection-head h3 {
-    font-size: 1.15rem;
-    letter-spacing: -0.04em;
-  }
-
-  .collection-head p,
-  .collection-product-copy span {
-    color: var(--color-text-muted);
-  }
-
-  .collection-products {
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  .collection-product {
-    display: grid;
-    gap: 0.65rem;
-    padding: 0.9rem;
-    border-radius: calc(var(--radius-card) - 0.1rem);
-    background: rgba(248, 250, 252, 0.9);
-  }
-
-  .collection-product-copy {
-    display: grid;
-    gap: 0.25rem;
-  }
-
-  .collection-product-copy strong {
-    line-height: 1.35;
-  }
-
-  .collection-product-copy span {
-    font-size: 0.82rem;
+  label {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    width: calc(50% - .3rem);
+    min-height: 44px;
+    padding: .5rem;
+    border-radius: 2rem;
+    border: 1px solid var(--rule);
+    cursor: pointer;
+    font-size: .82rem;
     font-weight: 700;
   }
-
-  @media (min-width: 980px) {
-    .grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  label:hover { border-color: currentColor; }
+  label:has(:focus-visible) { outline: 2px solid var(--color-primary); outline-offset: 3px; }
+  label:has(:checked) { background: var(--color-text); color: white; border-color: var(--color-text); }
+  article {
+    display: none;
+    order: 1;
+    flex-basis: 100%;
+    min-width: 0;
+    margin-top: clamp(.85rem, 2vw, 1.65rem);
+    background: #fff;
+    border-radius: 1.25rem;
+    overflow: hidden;
+    text-align: left;
+    box-shadow: 0 12px 32px #462b0b0a;
+  }
+  label:has(:checked) + article { display: grid; }
+  .scene { display: flex; position: relative; align-items: end; min-height: clamp(12rem, 51vw, 21rem); padding: clamp(1rem, 2.3vw, 2rem); }
+  .scene:focus-visible, .pick:focus-visible { outline: 3px solid #986730; outline-offset: -3px; }
+  .scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 74% center; }
+  .scene span { position: relative; background: white; padding: .5rem 1.15rem; border-radius: 3rem; box-shadow: 0 4px 16px #0002; }
+  .picks { align-self: center; padding: clamp(1rem, 3vw, 3.2rem); min-width: 0; }
+  h3 { font: 500 clamp(1.55rem, 2.3vw, 2.5rem)/1.15 var(--display); letter-spacing: -.035em; margin-bottom: .7rem; }
+  .pick {
+    display: grid;
+    grid-template-columns: clamp(3rem, 6vw, 5.75rem) 1fr auto;
+    gap: .15rem .75rem;
+    align-items: center;
+    padding-block: .9rem;
+    line-height: 1.4;
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+  }
+  .pick + .pick { border-top: 1px solid #eee9e2; }
+  .pick img { grid-row: span 2; aspect-ratio: 1; object-fit: contain; }
+  .pick small { display: block; color: var(--color-text-muted); font-size: .75rem; margin-top: .18rem; }
+  .pick b { grid-column: 2; white-space: nowrap; font-size: .88rem; }
+  .pick :global(svg) { grid-column: 3; grid-row: 1 / 3; color: #8f7f6e; }
+  .pick:hover strong { text-decoration: underline; text-underline-offset: .2em; }
+  @media (min-width: 580px) {
+    label { width: auto; padding-inline: clamp(.9rem, 1.7vw, 1.65rem); }
+  }
+  @media (min-width: 800px) {
+    article { grid-template-columns: 1fr 1.05fr; }
+    .scene { min-height: 24rem; }
+  }
+  @media (min-width: 540px) and (max-width: 799px), (min-width: 1030px) {
+    .pick { grid-template-columns: clamp(4rem, 6vw, 5.75rem) 1fr auto auto; font-size: 1rem; gap: 1rem; }
+    .pick img, .pick :global(svg), .pick b { grid-area: auto; }
+    .pick b { font-size: .95rem; }
+    .pick small { font-size: .8rem; }
   }
 </style>

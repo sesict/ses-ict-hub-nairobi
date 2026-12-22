@@ -1,479 +1,170 @@
 ---
-import { buildImageOnError, getSiteAssets } from '../../lib/siteAssets';
-import { buildWhatsAppLink } from '../../lib/storefront';
+import { formatKES } from '../../lib/pricing';
+import StoreIcon from './StoreIcon.astro';
+import WhyBuyFromSES from './WhyBuyFromSES.astro';
 
-const siteAssets = getSiteAssets(import.meta.env.PUBLIC_SUPABASE_URL);
-const finalFallbackImage = '/product-placeholder.svg';
-const whatsappHref = buildWhatsAppLink('Hi SES ICT HUB, I want to confirm today’s homepage offer.');
-
+interface Props { startingPrices: Record<string, number>; }
+const { startingPrices } = Astro.props;
 const slides = [
   {
-    id: 'laptops',
-    eyebrow: 'Laptop deals',
-    badge: 'Business-ready picks',
-    title: 'Upgrade your work laptop today.',
-    copy: 'Clean Core i5 and Core i7 laptops with SSD storage, warranty support, and Nairobi pickup options.',
-    href: '/category/laptops?sort=featured&in_stock=1',
-    cta: 'Shop laptops',
-    image: siteAssets.homeHero.laptops,
-    fallback: siteAssets.homeHero.laptopsAlt.fallback,
-    alt: 'Business laptops available from SES ICT HUB',
-    focal: '66% center'
+    id: 'laptops', label: 'Laptops', title: 'Power your', accent: 'everyday.',
+    copy: 'Shop new and refurbished laptops for work, study and gaming across Kenya.'
   },
   {
-    id: 'office',
-    eyebrow: 'Office setups',
-    badge: 'Practical office picks',
-    title: 'Build a better desk setup.',
-    copy: 'Compare listed laptops and printers for offices, schools, and teams that need reliable daily equipment.',
-    href: '/shop?sort=featured&in_stock=1',
-    cta: 'Browse office tech',
-    image: siteAssets.homeHero.desktops,
-    fallback: siteAssets.homeHero.desktopsAlt.fallback,
-    alt: 'Desktop computers and office setups available from SES ICT HUB',
-    focal: '62% center'
+    id: 'desktops', label: 'Desktops', title: 'Upgrade your', accent: 'workspace.',
+    copy: 'Find a compact desktop for home or a powerful workstation for the whole team.'
   },
   {
-    id: 'printers',
-    eyebrow: 'Printer offers',
-    badge: 'Home and office printing',
-    title: 'Print, scan, and copy without guesswork.',
-    copy: 'Compare laser, ink tank, and multifunction printers with setup help before you order.',
-    href: '/category/printers?sort=featured&in_stock=1',
-    cta: 'Shop printers',
-    image: siteAssets.homeHero.printers,
-    fallback: siteAssets.productPlaceholder.src,
-    alt: 'Office printers available from SES ICT HUB',
-    focal: '66% center'
+    id: 'printers', label: 'Printers', title: 'Bring ideas', accent: 'to paper.',
+    copy: 'Explore laser and ink tank printers for everything from school projects to office reports.'
   }
-];
+] as const;
 ---
 
-<section class="commerce-hero" aria-labelledby="home-hero-title" data-home-hero>
-  {slides.map((slide, index) => (
-    <article
-      class={`commerce-hero__slide ${index === 0 ? 'is-active' : ''}`}
-      data-hero-slide={slide.id}
-      aria-hidden={index === 0 ? 'false' : 'true'}
-      style={`--hero-focal:${slide.focal};`}
-    >
-      <img
-        class="commerce-hero__image"
-        src={slide.image.src}
-        srcset={slide.image.srcSet}
-        sizes="100vw"
-        alt={slide.alt}
-        width="1920"
-        height="1080"
-        loading={index === 0 ? 'eager' : 'lazy'}
-        decoding="async"
-        fetchpriority={index === 0 ? 'high' : 'auto'}
-        onerror={`this.removeAttribute('srcset');${buildImageOnError(slide.fallback, finalFallbackImage)}`}
-      />
-      <div class="commerce-hero__shade" aria-hidden="true"></div>
-
-      <div class="commerce-hero__content">
-        <div class="commerce-hero__copy">
-          <p class="commerce-hero__eyebrow">{slide.eyebrow}</p>
-          <h1 id={index === 0 ? 'home-hero-title' : undefined}>{slide.title}</h1>
-          <p class="commerce-hero__text">{slide.copy}</p>
-
-          <div class="commerce-hero__offer" aria-label="Shopping highlights">
-            <span>{slide.badge}</span>
-            <span>Pickup available at our Moi Avenue shop</span>
-          </div>
-
-          <div class="commerce-hero__actions">
-            <a href={slide.href} class="commerce-hero__button primary">{slide.cta}</a>
-            <a href={whatsappHref} class="commerce-hero__button ghost" target="_blank" rel="noreferrer">
-              Confirm on WhatsApp
-            </a>
-          </div>
+<section class="studio-hero" aria-label="Shop by device" data-home-hero>
+  <div aria-live="polite">
+    {slides.map(({ id, label, title, accent, copy }, index) => (
+      <article data-hero-slide={id} hidden={index !== 0}>
+        <img
+          src={`/site-assets/studio-${id}-1774.webp`}
+          srcset={`/site-assets/studio-${id}-900.webp 900w, /site-assets/studio-${id}-1774.webp 1774w`}
+          sizes="(max-width: 759px) 155vw, (max-width: 1600px) 92vw, 1500px"
+          alt="" width="1774" height="887"
+          loading={index ? 'lazy' : 'eager'} fetchpriority={index ? 'low' : 'high'}
+        />
+        <div class="intro">
+          <p class="eyebrow">{label}{startingPrices[id] && ` from ${formatKES(startingPrices[id])}`}</p>
+          <h1>{title} <em>{accent}</em></h1>
+          <p class="summary">{copy}</p>
+          <a href={`/category/${id}?sort=featured&in_stock=1`}>Shop {id} <StoreIcon name="arrow" size={20} /></a>
         </div>
-      </div>
-    </article>
-  ))}
-
-  <div class="commerce-hero__controls" aria-label="Homepage hero slides">
-    {slides.map((slide, index) => (
-      <button
-        type="button"
-        class={index === 0 ? 'is-active' : ''}
-        data-hero-control={index}
-        aria-label={`Show ${slide.eyebrow}`}
-        aria-current={index === 0 ? 'true' : 'false'}
-      >
-        <span>{slide.eyebrow}</span>
+      </article>
+    ))}
+  </div>
+  <div class="devices" role="group" aria-label="Choose featured category">
+    {slides.map(({id, label}, index) => (
+      <button type="button" data-hero-control={id} aria-pressed={index === 0 ? 'true' : 'false'}>
+        <span><StoreIcon name={id} /></span>{label}
       </button>
     ))}
   </div>
-
-  <script>
-    document.querySelectorAll('[data-home-hero]').forEach((root) => {
-      const slides = Array.from(root.querySelectorAll('[data-hero-slide]'));
-      const controls = Array.from(root.querySelectorAll('[data-hero-control]'));
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let currentIndex = 0;
-      let carouselTimer: number | undefined;
-
-      const activateSlide = (nextIndex: number) => {
-        currentIndex = (nextIndex + slides.length) % slides.length;
-
-        slides.forEach((slide, index) => {
-          const isActive = index === currentIndex;
-          slide.classList.toggle('is-active', isActive);
-          slide.setAttribute('aria-hidden', isActive ? 'false' : 'true');
-        });
-
-        controls.forEach((control, index) => {
-          const isActive = index === currentIndex;
-          control.classList.toggle('is-active', isActive);
-          control.setAttribute('aria-current', isActive ? 'true' : 'false');
-        });
-      };
-
-      const startCarousel = () => {
-        if (reducedMotion || carouselTimer || slides.length < 2) {
-          return;
-        }
-
-        carouselTimer = window.setInterval(() => activateSlide(currentIndex + 1), 6500);
-      };
-
-      const stopCarousel = () => {
-        if (carouselTimer) {
-          window.clearInterval(carouselTimer);
-          carouselTimer = undefined;
-        }
-      };
-
-      controls.forEach((control) => {
-        control.addEventListener('click', () => {
-          stopCarousel();
-          activateSlide(Number(control.getAttribute('data-hero-control') || 0));
-          startCarousel();
-        });
-      });
-
-      root.addEventListener('mouseenter', stopCarousel);
-      root.addEventListener('mouseleave', startCarousel);
-      root.addEventListener('focusin', stopCarousel);
-      root.addEventListener('focusout', startCarousel);
-
-      startCarousel();
-    });
-  </script>
+  <WhyBuyFromSES />
 </section>
 
+<script>
+  document.querySelectorAll('[data-home-hero]').forEach((hero) => {
+    // On phones the floating shortcut would cover the pickup details.
+    const chat = document.querySelector('.floating-chat');
+    if (chat && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(([entry]) => {
+        chat.classList.toggle('over-hero', Boolean(entry?.isIntersecting));
+      });
+      observer.observe(hero);
+    }
+    const controls = hero.querySelectorAll<HTMLButtonElement>('[data-hero-control]');
+    const slides = hero.querySelectorAll<HTMLElement>('[data-hero-slide]');
+    controls.forEach((button) => button.addEventListener('click', () => {
+      slides.forEach(slide => slide.hidden = slide.dataset.heroSlide !== button.dataset.heroControl);
+      controls.forEach(control => control.setAttribute('aria-pressed', String(control === button)));
+    }));
+  });
+</script>
+
 <style>
-  .commerce-hero {
+  .studio-hero {
     position: relative;
-    min-height: min(720px, calc(100svh - 5rem));
-    overflow: hidden;
-    background: #050b16;
-    color: #ffffff;
     isolation: isolate;
+    overflow: hidden;
+    background: #0a0a0a;
+    color: white;
+    --edge: max(5%, (100% - 1380px) / 2);
   }
-
-  .commerce-hero__slide {
+  article { position: relative; padding: 5.8rem var(--edge) min(74vw, 23rem); }
+  article img {
     position: absolute;
-    inset: 0;
-    display: grid;
-    min-height: inherit;
-    opacity: 0;
-    pointer-events: none;
-    transform: scale(1.01);
-    transition: opacity 760ms ease, transform 900ms ease;
+    z-index: -1;
+    width: min(156%, 50rem);
+    max-width: none;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-55%);
+    mask-image: linear-gradient(transparent, black 16%, black 86%, transparent);
   }
-
-  .commerce-hero__slide.is-active {
-    opacity: 1;
-    pointer-events: auto;
-    transform: scale(1);
-  }
-
-  .commerce-hero__image,
-  .commerce-hero__shade {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
-
-  .commerce-hero__image {
-    object-fit: cover;
-    object-position: var(--hero-focal, 66% center);
-    transform: scale(1.02);
-  }
-
-  .commerce-hero__shade {
-    background:
-      linear-gradient(90deg, rgba(5, 11, 22, 0.9) 0%, rgba(5, 11, 22, 0.76) 35%, rgba(5, 11, 22, 0.22) 70%, rgba(5, 11, 22, 0.08) 100%),
-      linear-gradient(180deg, rgba(5, 11, 22, 0.24), rgba(5, 11, 22, 0.72));
-  }
-
-  .commerce-hero__content {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    align-items: center;
-    width: min(calc(100% - 2 * var(--storefront-gutter)), var(--storefront-content-width));
-    min-height: inherit;
-    margin-inline: auto;
-    padding-block: clamp(3rem, 9vw, 6rem);
-  }
-
-  .commerce-hero__copy {
-    display: grid;
-    gap: 1rem;
-    max-width: 38rem;
-    animation: heroCopyIn 680ms ease both;
-  }
-
-  .commerce-hero__eyebrow {
-    width: fit-content;
-    color: #b6f5d4;
-    font-size: 0.74rem;
-    font-weight: 900;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-
-  .commerce-hero h1 {
-    color: #ffffff;
-    font-size: clamp(3rem, 8vw, 5.7rem);
-    line-height: 0.94;
-    letter-spacing: 0;
-    text-wrap: balance;
-  }
-
-  .commerce-hero__text {
-    max-width: 34rem;
-    color: rgba(255, 255, 255, 0.82);
-    font-size: clamp(1rem, 2vw, 1.14rem);
-  }
-
-  .commerce-hero__offer {
+  .intro { text-align: center; }
+  .eyebrow {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.7rem;
-  }
-
-  .commerce-hero__offer > span {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.45rem;
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(18px);
-  }
-
-  .commerce-hero__offer > span {
-    padding: 0.55rem 0.9rem;
-    color: #ffffff;
-    font-size: 0.82rem;
-    font-weight: 850;
-  }
-
-  .commerce-hero__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 0.25rem;
-  }
-
-  .commerce-hero__button {
-    display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 3.2rem;
-    padding: 0.9rem 1.25rem;
-    border: 1px solid transparent;
+    gap: .8rem;
+    font-size: .68rem;
+    letter-spacing: .16em;
+    font-weight: 700;
+    color: #e0d4c3;
+    text-transform: uppercase;
+  }
+  .eyebrow::before { content: ''; width: 2rem; height: 1px; background: currentColor; }
+  h1 { color: white; font-size: clamp(2.85rem, 12vw, 4rem); font-weight: 700; line-height: 1; letter-spacing: -.06em; margin-block: .9rem; }
+  em { display: block; font-family: Georgia, 'Times New Roman', serif; font-weight: 400; font-size: 1.1em; line-height: .96; letter-spacing: -.05em; }
+  .summary { max-width: 23rem; margin: auto; font-size: .92rem; line-height: 1.55; color: #d2d2d2; }
+  .intro a {
+    display: inline-flex;
+    align-items: center;
+    gap: 1.4rem;
+    padding: .85rem 1.55rem;
+    margin-top: 1.25rem;
     border-radius: 999px;
-    font-weight: 900;
-    transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease;
+    color: #141414;
+    background: white;
+    font-size: .92rem;
+    font-weight: 800;
   }
-
-  .commerce-hero__button:hover {
-    transform: translateY(-1px);
-  }
-
-  .commerce-hero__button.primary {
-    background: #ffffff;
-    color: #061633;
-  }
-
-  .commerce-hero__button.ghost {
-    border-color: rgba(255, 255, 255, 0.26);
-    background: rgba(255, 255, 255, 0.08);
-    color: #ffffff;
-  }
-
-  .commerce-hero__controls {
-    position: absolute;
-    z-index: 2;
-    right: max(var(--storefront-gutter), calc((100% - var(--storefront-content-width)) / 2));
-    bottom: clamp(1rem, 3vw, 2rem);
+  .intro a:hover { background: #efe4d5; }
+  .devices { display: flex; justify-content: center; gap: .5rem; margin: -1rem auto 1.3rem; position: relative; }
+  .devices button {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    max-width: calc(100% - 2rem);
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    color: #ddd;
+    font-size: .74rem;
+    font-weight: 600;
+    min-height: 44px;
+    border-radius: 2rem;
+    padding: .4rem .6rem;
   }
-
-  .commerce-hero__controls button {
-    min-height: 2.35rem;
-    padding: 0.45rem 0.75rem;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.1);
-    color: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(18px);
-    font-size: 0.74rem;
-    font-weight: 900;
+  .devices span { display: grid; place-items: center; }
+  .devices button[aria-pressed="true"] { color: #151515; background: white; }
+  .studio-hero :is(a, button):focus-visible { outline: 2px solid white; outline-offset: 3px; }
+  @media (max-width: 360px) {
+    .devices { gap: 0; }
+    .devices button { padding-inline: .45rem; font-size: .71rem; }
   }
-
-  .commerce-hero__controls button.is-active {
-    background: #ffffff;
-    color: #061633;
+  @media (min-width: 760px) {
+    article { padding-block: 5.5rem 2.5rem; min-height: clamp(30rem, 40.5vw, 41rem); }
+    article:not([hidden]) { display: flex; align-items: center; }
+    article img {
+      width: min(90%, 92rem);
+      height: auto;
+      left: 56%;
+      transform: translate(-50%, -50%);
+      top: 55%;
+      bottom: auto;
+      mask-image: linear-gradient(90deg,transparent,black 25%,black 88%, transparent), linear-gradient(transparent,black 12%,black 86%,transparent);
+      mask-composite: intersect;
+    }
+    .intro { text-align: left; }
+    .eyebrow { justify-content: start; font-size: clamp(.65rem,.85vw,.8rem); }
+    h1 { font-size: clamp(2.8rem, 5.55vw, 5.75rem); margin-block: 1.25rem; }
+    .summary { margin: 0; max-width: min(31vw, 24rem); font-size: clamp(.9rem,1.25vw,1.14rem); }
+    .intro a { margin-top: clamp(1.25rem, 2vw, 2rem); padding: .95rem 1.75rem; gap: 1.8rem; font-size: 1rem; }
+    .devices { position: absolute; right: var(--edge); top: calc(50% - 1.25rem); transform: translateY(-50%); flex-direction: column; margin: 0; gap: clamp(.75rem,1.5vw,1.65rem); }
+    .devices button { flex-direction: column; font-size: .78rem; padding: 0; gap: .4rem; }
+    .devices span { border: 1px solid #ffffff55; border-radius: 50%; width: clamp(46px, 3.8vw, 60px); aspect-ratio: 1; background: #ffffff0a; }
+    .devices button[aria-pressed="true"] { color: white; background: none; }
+    .devices button[aria-pressed="true"] span, .devices button:hover span { color: #161616; background: white; }
   }
-
-  @media (max-width: 720px) {
-    .commerce-hero {
-      min-height: clamp(600px, calc(100svh - 4rem), 720px);
-    }
-
-    .commerce-hero__image {
-      height: 100%;
-      object-position: var(--hero-focal, 58% center);
-    }
-
-    .commerce-hero__shade {
-      background:
-        linear-gradient(180deg, rgba(5, 11, 22, 0.2) 0%, rgba(5, 11, 22, 0.42) 32%, rgba(5, 11, 22, 0.78) 68%, rgba(5, 11, 22, 0.88) 100%),
-        linear-gradient(90deg, rgba(5, 11, 22, 0.32), rgba(5, 11, 22, 0.18));
-    }
-
-    .commerce-hero__content {
-      align-items: center;
-      width: min(calc(100% - 2 * var(--storefront-gutter)), var(--storefront-content-width));
-      padding-block: 5.2rem 6.4rem;
-      text-align: center;
-    }
-
-    .commerce-hero__copy {
-      justify-items: center;
-      gap: 0.72rem;
-      width: min(100%, 23rem);
-      max-width: 100%;
-      margin-inline: auto;
-    }
-
-    .commerce-hero__eyebrow {
-      font-size: 0.68rem;
-      letter-spacing: 0.12em;
-    }
-
-    .commerce-hero h1 {
-      max-width: 11.5ch;
-      font-size: clamp(2.15rem, 10.6vw, 3rem);
-      line-height: 0.98;
-      overflow-wrap: anywhere;
-    }
-
-    .commerce-hero__text {
-      max-width: 21rem;
-      color: rgba(255, 255, 255, 0.88);
-      font-size: 0.95rem;
-      line-height: 1.45;
-    }
-
-    .commerce-hero__offer {
-      justify-content: center;
-      gap: 0.5rem;
-    }
-
-    .commerce-hero__offer > span {
-      min-height: 2.25rem;
-    }
-
-    .commerce-hero__offer > span {
-      max-width: 100%;
-      padding: 0.48rem 0.72rem;
-      font-size: 0.76rem;
-    }
-
-    .commerce-hero__actions {
-      width: min(100%, 20rem);
-      justify-content: center;
-      gap: 0.55rem;
-      box-sizing: border-box;
-      padding-right: 3.8rem;
-    }
-
-    .commerce-hero__button {
-      width: 100%;
-      min-height: 2.9rem;
-      padding: 0.78rem 1rem;
-      font-size: 0.9rem;
-    }
-
-    .commerce-hero__controls {
-      right: auto;
-      left: 1rem;
-      bottom: 1rem;
-      width: calc(100% - 2rem);
-      overflow-x: auto;
-      flex-wrap: nowrap;
-      scrollbar-width: none;
-      justify-content: center;
-    }
-
-    .commerce-hero__controls::-webkit-scrollbar {
-      display: none;
-    }
-
-    .commerce-hero__controls button {
-      flex: 0 0 auto;
-      min-height: 2.2rem;
-      padding: 0.42rem 0.68rem;
-      font-size: 0.7rem;
-    }
-  }
-
-  @media (max-width: 380px) {
-    .commerce-hero {
-      min-height: 640px;
-    }
-
-    .commerce-hero__content {
-      padding-block: 4.8rem 6.2rem;
-    }
-
-    .commerce-hero h1 {
-      font-size: clamp(2.05rem, 10.8vw, 2.8rem);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .commerce-hero__slide,
-    .commerce-hero__button,
-    .commerce-hero__controls button {
-      transition: none;
-      animation: none;
-    }
-  }
-
-  @keyframes heroCopyIn {
-    from {
-      opacity: 0;
-      transform: translateY(18px);
-    }
-
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
+  @media (prefers-reduced-motion: no-preference) {
+    article:not([hidden]) img { animation: reveal .4s ease-out; }
+    @keyframes reveal { from { opacity: .45; } }
   }
 </style>

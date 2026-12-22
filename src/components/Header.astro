@@ -1,8 +1,10 @@
 ---
 import { Image } from 'astro:assets';
-import { mainShopLinks, supportLinks } from '../lib/storefront';
+import { buildWhatsAppLink, mainShopLinks, supportLinks } from '../lib/storefront';
 import type { SessionLocals } from '../lib/app-types';
+import StoreIcon from './home/StoreIcon.astro';
 
+const home = Astro.url.pathname === '/';
 const locals = Astro.locals as SessionLocals;
 const user = locals.user;
 const isStaff = locals.isStaff;
@@ -22,7 +24,55 @@ const desktopLinks = featuredCategoryLabels.flatMap((label) =>
 const desktopSupportLinks = supportLinks.filter((link) => ['FAQ', 'Contact'].includes(link.label));
 ---
 
-<header class="site-header">
+<header class:list={["site-header", { studio: home }]}>
+  {home ? (
+    <div class="studio-bar">
+      <a class="studio-logo" href="/" aria-label="SES ICT HUB home">
+        <img src="/site-assets/ses-logo-header.svg" width="96" height="36" alt="SES" />
+        <span>ICT HUB</span>
+      </a>
+      <nav class="studio-nav" aria-label="Main">
+        <a href="/" aria-current="page">Home</a>
+        <a href="/shop">Shop</a>
+        <details id="category-menu" class="category-menu">
+          <summary>Categories <StoreIcon name="down" size={15} /></summary>
+          <div class="mega-menu">
+            <a href="/shop" class="all-products-link">Browse all products <StoreIcon name="arrow" size={18} /></a>
+            <ul class="mega-menu-grid" role="list">
+              {mainShopLinks.map(link => <li><a href={link.href}>{link.label}</a></li>)}
+            </ul>
+          </div>
+        </details>
+        <a href="#featured">Deals</a>
+        <a href="/contact">Contact</a>
+      </nav>
+      <div class="studio-tools">
+        <details data-tool>
+          <summary aria-label="Search products"><StoreIcon name="search" size={24} /></summary>
+          <form action="/search" role="search">
+            <input aria-label="Search products" type="search" name="q" placeholder="Search products" required />
+            <button type="submit" aria-label="Submit search"><StoreIcon name="arrow" /></button>
+          </form>
+        </details>
+        {user ? (
+          <details data-tool>
+            <summary aria-label="Account"><StoreIcon name="user" size={21} /></summary>
+            <div class="studio-account">
+              {authLinks.map(link => <a href={link.href}>{link.label}</a>)}
+            </div>
+          </details>
+        ) : <a href="/auth/login" aria-label="Sign in"><StoreIcon name="user" size={21} /></a>}
+        <a href="/cart" aria-label="View cart" class="studio-cart">
+          <StoreIcon name="cart" size={23} />
+          <span id="cart-badge" aria-label="Cart items">0</span>
+        </a>
+        <button type="button" id="mobile-menu-toggle" aria-label="Open site menu" aria-expanded="false" aria-controls="mobile-menu">
+          <StoreIcon name="menu" size={23} />
+        </button>
+      </div>
+    </div>
+  ) : (
+    <>
   <div class="header-trust-bar">
     <div class="storefront-container header-trust-inner">
       <span>Tested devices</span>
@@ -137,6 +187,8 @@ const desktopSupportLinks = supportLinks.filter((link) => ['FAQ', 'Contact'].inc
     </div>
   </div>
 
+  </>
+  )}
   <div id="mobile-menu" class="mobile-menu" hidden>
     <div class="storefront-container mobile-menu-inner">
       <div class="mobile-menu-block">
@@ -153,6 +205,7 @@ const desktopSupportLinks = supportLinks.filter((link) => ['FAQ', 'Contact'].inc
           <button type="submit">Search</button>
         </form>
         <ul class="mobile-menu-list" role="list">
+          {home && <li><a href="#featured" class="mobile-menu-link">Featured deals</a></li>}
           {mainShopLinks.map((link) => (
             <li><a href={link.href} class="mobile-menu-link">{link.label}</a></li>
           ))}
@@ -162,6 +215,7 @@ const desktopSupportLinks = supportLinks.filter((link) => ['FAQ', 'Contact'].inc
       <nav class="mobile-menu-block" aria-label="Support">
         <p class="mobile-menu-title">Support</p>
         <ul class="mobile-menu-list" role="list">
+          {home && <li><a class="mobile-menu-link" href={buildWhatsAppLink('Hi SES ICT HUB, I need help choosing a device.')} target="_blank" rel="noreferrer">WhatsApp us</a></li>}
           {supportLinks.map((link) => (
             <li><a href={link.href} class="mobile-menu-link">{link.label}</a></li>
           ))}
@@ -670,6 +724,68 @@ const desktopSupportLinks = supportLinks.filter((link) => ['FAQ', 'Contact'].inc
       display: none;
     }
   }
+  .site-header.studio {
+    position: absolute;
+    width: 100%;
+    background: transparent;
+    border: 0;
+    --color-primary: #191816;
+    --color-surface-strong: #f4f1eb;
+  }
+  .studio-bar {
+    width: min(90%, 1380px);
+    height: 4.5rem;
+    margin: auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: white;
+    position: relative;
+  }
+  .studio-logo, .studio-tools, .studio-bar summary, .studio-tools > a, .studio-tools button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .studio-logo { gap: .45rem; font-size: .65rem; font-weight: 800; letter-spacing: .06em; white-space: nowrap; }
+  .studio-logo img { width: 3.85rem; filter: brightness(0) invert(1); }
+  .studio-bar summary { list-style: none; cursor: pointer; gap: .35rem; }
+  .studio-bar summary::-webkit-details-marker { display: none; }
+  .studio-tools > a, .studio-tools summary, .studio-tools button { width: 44px; height: 44px; color: inherit; padding: 0; }
+  .studio-tools > a:hover, .studio-tools summary:hover, .studio-nav a:hover { opacity: .78; }
+  .studio-tools { margin-right: -.55rem; }
+  .studio-cart { position: relative; }
+  .studio-cart span { position: absolute; top: 2px; right: 2px; padding: 0 4px; background: white; color: #111; border-radius: 1rem; font: bold 11px/16px system-ui; min-width: 16px; text-align: center; }
+  .studio-tools form, .studio-account, .studio-bar .mega-menu {
+    position: absolute;
+    top: calc(100% - .5rem);
+    right: 0;
+    border-radius: 1rem;
+    color: #181715;
+    background: white;
+    padding: .6rem;
+    box-shadow: 0 12px 40px #0003;
+  }
+  .studio-tools form { display: flex; width: min(100%, 26rem); }
+  .studio-tools input { flex: 1; width: 0; border: 0; padding: 0 .6rem; border-radius: 1rem; }
+  .studio-tools form button { border-radius: 50%; background: #171717; color: white; }
+  .studio-account a { display: block; padding: .7rem 1.5rem; }
+  .studio-nav { display: none; }
+  .studio :is(a, summary, button):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+  .studio .mobile-menu { max-height: calc(100dvh - 4.5rem); }
+  .studio .mobile-menu-cta, .studio .mobile-search-form button { background: #161616; }
+  @media (max-width: 345px) { .studio-logo span { display: none; } }
+  @media (min-width: 800px) {
+    .studio-bar { height: clamp(5rem, 6.25vw, 6rem); }
+    .studio-logo { font-size: .84rem; gap: .6rem; }
+    .studio-logo img { width: 5rem; }
+    .studio-nav { display: flex; gap: clamp(1.35rem, 2.8vw, 3.2rem); align-items: center; font-size: .94rem; font-weight: 600; }
+    .studio-nav > a, .studio-nav summary { padding: .65rem 0; position: relative; }
+    .studio-nav [aria-current]::after { content: ''; position: absolute; inset: auto 0 3px; height: 2px; background: white; }
+    .studio-bar .mega-menu { top: 100%; left: 50%; transform: translateX(-50%); }
+    .studio-tools { gap: .4rem; }
+    .studio #mobile-menu-toggle, .studio .mobile-menu { display: none; }
+  }
 </style>
 
 <script>
@@ -678,12 +794,32 @@ const desktopSupportLinks = supportLinks.filter((link) => ['FAQ', 'Contact'].inc
   const categoryMenu = document.getElementById('category-menu');
   const categoryToggle = categoryMenu?.querySelector('summary');
 
+  const tools = document.querySelectorAll<HTMLDetailsElement>('[data-tool]');
+  tools.forEach((tool) => {
+    tool.addEventListener('toggle', () => {
+      if (!tool.open) return;
+      setMenuState(false);
+      tool.querySelector('input')?.focus();
+    });
+    document.addEventListener('click', (event) => {
+      if (event.target instanceof Node && !tool.contains(event.target)) tool.open = false;
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && tool.open) {
+        tool.open = false;
+        tool.querySelector('summary')?.focus();
+      }
+    });
+  });
+
   function setMenuState(open: boolean) {
     if (!toggle || !menu) return;
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
     toggle.setAttribute('aria-label', open ? 'Close site menu' : 'Open site menu');
     menu.hidden = !open;
   }
+
+  menu?.querySelector('a[href="#featured"]')?.addEventListener('click', () => setMenuState(false));
 
   function updateCartBadge() {
     const cart = JSON.parse(localStorage.getItem('ses_cart') || '[]') as Array<{ qty?: number | string }>;
@@ -728,7 +864,7 @@ const desktopSupportLinks = supportLinks.filter((link) => ['FAQ', 'Contact'].inc
   });
 
   window.addEventListener('resize', () => {
-    if (window.innerWidth >= 1200) {
+    if (window.innerWidth >= (toggle?.closest('.studio') ? 800 : 1200)) {
       setMenuState(false);
     } else if (categoryMenu instanceof HTMLDetailsElement) {
       categoryMenu.open = false;
