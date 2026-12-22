@@ -157,9 +157,6 @@ export function getProductGallery(
   product: Pick<CatalogProduct, 'images' | 'image_overrides'> & Partial<Pick<CatalogProduct, 'category'>>,
   options: { publicSupabaseUrl?: string | undefined; fallbackImage?: string | undefined } = {}
 ) {
-  // Storage API is restricted during the incident. Avoid thousands of broken
-  // image requests; use a local placeholder without altering stored image paths.
-  if (isEmergencyCatalogMode()) return ['/product-placeholder.svg'];
   const candidates = getPrioritizedImageCandidates(product)
     .filter((image) => !product.category || imageFolderMatchesProduct(image, product as Pick<CatalogProduct, 'category'>));
   const resolvedImages = candidates
@@ -167,6 +164,7 @@ export function getProductGallery(
     .filter((image): image is string => typeof image === 'string' && image.length > 0);
 
   if (resolvedImages.length === 0) {
+    if (isEmergencyCatalogMode()) return ['/product-placeholder.svg'];
     return [resolveProductImage('', options.publicSupabaseUrl, options.fallbackImage)];
   }
 

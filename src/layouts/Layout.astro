@@ -101,9 +101,15 @@ const faviconVersion = '20260322';
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   </head>
   <body class:list={[{ 'emergency-catalog': emergencyMode }]}>
-    {!hideAnnouncementStrip && <AnnouncementStrip />}
+    {emergencyMode ? (
+      <aside class="order-notice" aria-label="Ordering information">
+        <a href={emergencyWhatsApp} target="_blank" rel="noopener noreferrer">
+          <span>Prices and stock as of {EMERGENCY_CATALOG_SNAPSHOT_DATE}</span>
+          <strong>Confirm and order on WhatsApp <span aria-hidden="true">↗</span></strong>
+        </a>
+      </aside>
+    ) : !hideAnnouncementStrip && <AnnouncementStrip />}
     <Header />
-    {emergencyMode && <aside role="status" style="padding: 0.85rem 1rem; background: #fff5db; color: #513b0b; text-align: center; border-bottom: 1px solid #efdcab;">Temporary catalogue: prices and stock are from {EMERGENCY_CATALOG_SNAPSHOT_DATE}. Some photos and online checkout are unavailable. Please <a href={emergencyWhatsApp} target="_blank" rel="noreferrer" style="font-weight: 700; text-decoration: underline;">confirm price, stock and order on WhatsApp</a>.</aside>}
     <main>
       <slot />
     </main>
@@ -205,6 +211,32 @@ const faviconVersion = '20260322';
 </html>
 
 <style is:global>
+  .order-notice {
+    background: #edf6ff;
+    border-bottom: 1px solid #dbeafe;
+    color: #324866;
+  }
+  .order-notice + .site-header.studio { top: auto; }
+  .order-notice a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 7px 12px;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    text-align: center;
+    color: inherit;
+    text-decoration: none;
+  }
+  .order-notice strong { color: #0757b6; }
+  .order-notice a:is(:hover, :focus-visible) strong { text-decoration: underline; }
+  @media (min-width: 640px) {
+    .order-notice a { flex-direction: row; gap: 14px; }
+    .order-notice strong { border-left: 1px solid #bbd4ed; padding-left: 14px; }
+  }
+
   .emergency-catalog [data-add-to-cart] { display: none !important; }
   main {
     min-height: 60vh;

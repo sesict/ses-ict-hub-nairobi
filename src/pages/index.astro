@@ -21,8 +21,8 @@ import { storefrontDetails } from '../lib/storefront';
 const publicSupabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 Astro.response.headers.set('Cache-Control', 'no-store');
 const catalogProducts = await getHomepageProducts(Astro.locals);
-// Storage is unavailable during the incident. Limit only the photo-led
-// homepage displays to exact matches with locally bundled product photos.
+// Keep the curated homepage selections and their bundled photography
+// stable while the shop uses the full snapshot and original photo bucket.
 const emergencyMode = isEmergencyCatalogMode();
 const featuredDeals = emergencyMode
   ? catalogProducts.filter(product => product.in_stock && Object.hasOwn(featuredProducts, product.slug))
