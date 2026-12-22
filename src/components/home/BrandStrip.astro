@@ -1,4 +1,5 @@
 ---
+import StoreIcon from './StoreIcon.astro';
 import { buildBrandFilterHref } from '../../lib/filters';
 import { getBrandLogoSource } from '../../lib/siteAssets';
 
@@ -11,26 +12,119 @@ const brandItems = brands.map((brand) => ({
 }));
 ---
 
-<section class="editorial-width" aria-labelledby="brands-title">
-  <h2 id="brands-title" class="editorial-label">Popular brands</h2>
-  <div>
+<section class="editorial-width" aria-labelledby="brands-title" aria-roledescription="carousel" data-brands>
+  <header>
+    <h2 id="brands-title">Shop by Brand</h2>
+    <div class="controls" hidden>
+      <button type="button" aria-label="Previous brands" data-prev><StoreIcon name="arrow" size={19} /></button>
+      <button type="button" aria-label="Pause brand carousel" data-play>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path class="pause" d="M3 2h3.5v12H3zm6.5 0H13v12H9.5z" />
+          <path class="play" d="M3 1l11 7-11 7z" />
+        </svg>
+      </button>
+      <button type="button" aria-label="Next brands" data-next><StoreIcon name="arrow" size={19} /></button>
+    </div>
+  </header>
+  <div class="track">
     {brandItems.map(({label, href, logo}) => (
       <a href={href} aria-label={`Browse ${label} products`} data-brand-logo
         class:list={{compact: ['HP', 'Apple', 'Lenovo', 'Dell'].includes(label)}}>
-        {logo && <img src={logo.src} alt="" width="96" height="96" loading="lazy" decoding="async" onerror="this.remove()" />}
+        {logo && <img src={logo.src} alt="" width="112" height="112" loading="lazy" decoding="async" onerror="this.remove()" />}
         <span>{label}</span>
       </a>
     ))}
   </div>
 </section>
 
+<script>
+  const brands = document.querySelector<HTMLElement>('[data-brands]');
+  if (brands) {
+    const track = brands.querySelector<HTMLElement>('.track')!;
+    const play = brands.querySelector<HTMLButtonElement>('[data-play]')!;
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: number | undefined;
+    let inView = false;
+    let playing = !reducedMotion.matches;
+    function move(direction: number) {
+      const end = track.scrollWidth - track.clientWidth;
+      const step = track.firstElementChild!.getBoundingClientRect().width;
+      const target = track.scrollLeft + direction * step;
+      const left = target > end + 1 ? 0 : target < -1 ? end : target;
+      track.scrollTo({ left, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
+    }
+    function update() {
+      window.clearInterval(timer);
+      play.toggleAttribute('data-paused', !playing);
+      play.setAttribute('aria-label', playing ? 'Pause brand carousel' : 'Play brand carousel');
+      if (playing && inView && !track.matches(':hover') && !document.hidden) {
+        timer = window.setInterval(() => move(1), 3500);
+      }
+    }
+    function pause() {
+      playing = false;
+      update();
+    }
+    brands.querySelector<HTMLElement>('.controls')!.hidden = false;
+    brands.querySelector('[data-prev]')!.addEventListener('click', () => { pause(); move(-1); });
+    brands.querySelector('[data-next]')!.addEventListener('click', () => { pause(); move(1); });
+    play.addEventListener('click', () => { playing = !playing; update(); });
+    track.addEventListener('focusin', pause);
+    track.addEventListener('pointerdown', pause);
+    track.addEventListener('mouseenter', () => window.clearInterval(timer));
+    track.addEventListener('mouseleave', update);
+    document.addEventListener('visibilitychange', update);
+    reducedMotion.addEventListener('change', pause);
+    new IntersectionObserver(([entry]) => {
+      inView = entry?.isIntersecting ?? false;
+      update();
+    }).observe(track);
+  }
+</script>
+
 <style>
-  section { padding-block: clamp(2rem, 3.5vw, 3.4rem); text-align: center; border-bottom: 1px solid var(--rule); }
-  div { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; }
-  a { display: grid; place-items: center; min-height: 48px; font-size: .75rem; filter: grayscale(1); opacity: .83; }
-  a:hover, a:focus-visible { opacity: 1; filter: none; }
-  img { width: min(94%, 6.3rem); aspect-ratio: 1; object-fit: contain; margin-block: -6%; }
-  .compact img { width: min(73%, 4.7rem); }
+  section { padding-block: clamp(2rem, 3.4vw, 3.3rem); border-bottom: 1px solid var(--rule); }
+  header { display: flex; justify-content: space-between; align-items: center; gap: .4rem; margin-bottom: 1.3rem; }
+  h2 { font: 500 clamp(1.52rem, 2.7vw, 2.7rem)/1.12 var(--display); letter-spacing: -.045em; }
+  .controls:not([hidden]) { display: flex; gap: clamp(0rem, .6vw, .6rem); }
+  button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: inherit;
+    border: 1px solid var(--rule);
+    border-radius: 50%;
+  }
+  [data-prev] :global(svg) { transform: rotate(180deg); }
+  [data-play] { border: none; }
+  [data-paused] .pause, [data-play]:not([data-paused]) .play { display: none; }
+  button:is(:hover, :focus-visible) { background: var(--color-text); color: white; }
+  .track {
+    --visible: 3;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-inline: contain;
+  }
+  a {
+    display: grid;
+    place-items: center;
+    flex: 0 0 calc(100% / var(--visible));
+    height: clamp(4.25rem, 7vw, 6.5rem);
+    scroll-snap-align: start;
+    font-size: .84rem;
+    filter: grayscale(1);
+    opacity: .85;
+    outline-offset: -3px;
+    background: linear-gradient(var(--rule) 0 0) left center / 1px 55% no-repeat;
+  }
+  a:is(:hover, :focus-visible) { opacity: 1; filter: none; }
+  img { width: min(82%, 7rem); height: inherit; object-fit: contain; }
+  .compact img { width: min(56%, 5.25rem); }
   img + span { display: none; }
-  @media (min-width: 870px) { div { grid-template-columns: repeat(10, 1fr); } }
+  @media (min-width: 540px) { .track { --visible: 4; } }
+  @media (min-width: 760px) { .track { --visible: 5; } }
+  @media (min-width: 1000px) { .track { --visible: 7; } }
 </style>

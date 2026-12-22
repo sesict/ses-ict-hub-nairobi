@@ -10,33 +10,31 @@ const { brandNewCount, refurbishedCount } = Astro.props;
 const conditions = [
   {
     name: 'Brand New',
-    icon: 'box',
+    image: 'hero-laptops3-1280',
     count: brandNewCount,
-    copy: 'Start with an unused device. Check the product listing for the warranty included with your model.',
+    copy: 'Unused devices with warranty details listed for each model.',
     href: buildConditionFilterHref('brand_new', { sort: 'featured', in_stock: 1 })
   },
   {
     name: 'Refurbished',
-    icon: 'refresh',
+    image: 'condition-refurbished',
     count: refurbishedCount,
-    copy: 'Get more performance for your budget with a tested, pre-owned device. Compare specs and warranty before you buy.',
+    copy: 'Tested, pre-owned devices that give you more for your budget.',
     href: buildConditionFilterHref('refurbished', { sort: 'price_asc', in_stock: 1 })
   }
 ] as const;
 ---
 
-<section aria-labelledby="condition-title">
-  <div class="editorial-width">
-    <header>
-      <p class="editorial-label">Shop by condition</p>
-      <h2 id="condition-title" class="editorial-title">New or <em>refurbished?</em></h2>
-    </header>
-    {conditions.map(({name, icon, count, href, copy}) => (
+<section class="editorial-width" aria-labelledby="condition-title">
+  <header>
+    <p class="editorial-label">Shop by condition</p>
+    <h2 id="condition-title" class="editorial-title">New or <em>refurbished?</em></h2>
+  </header>
+  <div class="options">
+    {conditions.map(({name, image, count, href, copy}) => (
       <a href={href}>
-        <div class="stock">
-          <StoreIcon name={icon} size={29} />
-          {count.toLocaleString('en-KE')} {count === 1 ? 'item' : 'items'} in stock
-        </div>
+        <img src={`/site-assets/${image}.webp`} width="1100" height="619" alt="" loading="lazy" decoding="async" />
+        <span class="stock">{count.toLocaleString('en-KE')} {count === 1 ? 'item' : 'items'} in stock</span>
         <h3>{name}</h3>
         <p>{copy}</p>
         <span class="editorial-link">Browse {name.toLowerCase()} <StoreIcon name="arrow" size={17} /></span>
@@ -46,22 +44,47 @@ const conditions = [
 </section>
 
 <style>
-  section { background: #f3ede3; }
-  .editorial-width { display: grid; padding-block: clamp(2.5rem, 4.5vw, 5rem); gap: 1.5rem; }
-  header { align-self: center; }
-  a { display: flex; flex-direction: column; align-items: start; border-top: 1px solid #d9cdbb; padding-top: 1.5rem; }
-  .stock { display: flex; align-items: center; gap: .7rem; color: #745838; font-size: .8rem; font-weight: 700; }
-  h3 { margin: 1rem 0 .6rem; font: 500 1.9rem/1.1 var(--display); letter-spacing: -.035em; }
-  a p { color: #63594e; margin-bottom: .55rem; font-size: .92rem; max-width: 46ch; }
-  span { margin-top: auto; }
-  a:hover span { text-decoration: underline; text-underline-offset: 4px; }
-  @media (min-width: 620px) {
-    .editorial-width { grid-template-columns: repeat(2, 1fr); gap: 2rem; }
-    header { grid-column: 1/-1; text-align: center; }
+  section { padding-block: var(--section-space); border-top: 1px solid var(--rule); }
+  header { text-align: center; margin-bottom: clamp(1.7rem, 3vw, 2.6rem); }
+  .options { display: grid; gap: clamp(1rem, 2vw, 1.75rem); }
+  a {
+    --foreground: #fff;
+    --backdrop: #090d15;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    background: var(--backdrop);
+    color: var(--foreground);
+    padding: clamp(1.35rem, 3vw, 3rem);
+    min-height: clamp(17.5rem, 24vw, 22rem);
   }
-  @media (min-width: 960px) {
-    .editorial-width { grid-template-columns: .85fr 1fr 1fr; gap: 3.5vw; }
-    header { grid-column: auto; text-align: left; }
-    a { border-top: 0; border-left: 1px solid #d9cdbb; padding: .5rem 0 0 min(3.5vw, 3.2rem); }
+  a:last-child { --foreground: #191a20; --backdrop: #ececf0; }
+  img, a::before { position: absolute; inset: 0; width: 100%; height: 100%; }
+  img { z-index: -2; object-fit: cover; object-position: 67% center; }
+  a::before {
+    content: '';
+    z-index: -1;
+    background: linear-gradient(90deg, var(--backdrop) 4%, color-mix(in srgb, var(--backdrop) 90%, transparent) 35%, transparent 70%);
   }
+  .stock { display: inline-flex; align-items: center; gap: .55rem; font-size: .78rem; font-weight: 650; }
+  .stock::before { content: ''; width: .47rem; height: .47rem; border-radius: 50%; background: #59cb90; }
+  a:last-child .stock::before { background: #257953; }
+  h3 { margin: 1.35rem 0 .65rem; font: 500 clamp(2rem, 3vw, 2.9rem)/1.08 var(--display); letter-spacing: -.045em; color: inherit; }
+  a p { font-size: clamp(.86rem, 1.04vw, .97rem); line-height: 1.55; max-width: min(54%, 25ch); margin-bottom: 1.6rem; }
+  a .editorial-link { margin-top: auto; border-radius: 99px; padding: .65rem 1.1rem; font-size: .83rem; background: var(--foreground); color: var(--backdrop); }
+  @media (prefers-reduced-motion: no-preference) {
+    img { transition: transform .5s ease; }
+    a:is(:hover, :focus-visible) img { transform: scale(1.045); }
+    a:is(:hover, :focus-visible) :global(svg) { transform: translateX(.2rem); }
+  }
+  @media (max-width: 370px) {
+    img { object-position: 51% center; }
+    a::before { background: linear-gradient(90deg, var(--backdrop) 30%, transparent 88%); }
+  }
+  @media (min-width: 620px) and (max-width: 899px) { a { min-height: 43vw; padding: 5vw; } }
+  @media (min-width: 900px) { .options { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>

@@ -5,48 +5,80 @@ const { items = [] } = Astro.props as { items?: HomeTestimonial[] };
 ---
 
 {items.length > 0 && (
-  <section class="editorial-width" aria-labelledby="testimonials-title">
-    <p class="editorial-label">Customer reviews</p>
-    <h2 id="testimonials-title" class="editorial-title">In Their Words</h2>
-    <div class="reviews">
-      {items.map(item => (
-        <figure>
-          <div class="stars" role="img" aria-label={`${item.rating} out of 5 stars`}>
-            {Array.from({length: 5}, (_, i) => (
-              <svg viewBox="0 0 24 24" width="17" height="17" fill={i < item.rating ? 'currentColor' : 'none'}
-                stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
-                <path d="m12 2 3 6.6 7 .8-5.2 5 1.4 7.1-6.2-3.6-6.2 3.6 1.4-7.1-5.2-5 7-.8Z" />
-              </svg>
-            ))}
-          </div>
-          <blockquote>“{item.quote}”</blockquote>
-          <figcaption><strong>{item.name}</strong> <span>{item.persona}</span></figcaption>
-        </figure>
-      ))}
+  <section aria-labelledby="testimonials-title">
+    <div class="editorial-width">
+      <header>
+        <p class="editorial-label">Customer reviews</p>
+        <h2 id="testimonials-title" class="editorial-title">In Their Words</h2>
+      </header>
+      <div class="reviews">
+        {items.map(item => (
+          <figure>
+            <div class="stars" role="img" aria-label={`${item.rating} out of 5 stars`}>
+              {Array.from({length: 5}, (_, i) => (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill={i < item.rating ? 'currentColor' : 'none'}
+                  stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m12 2 3 6.6 7 .8-5.2 5 1.4 7.1-6.2-3.6-6.2 3.6 1.4-7.1-5.2-5 7-.8Z" />
+                </svg>
+              ))}
+            </div>
+            <blockquote>“{item.quote}”</blockquote>
+            <figcaption>
+              <span class="initials" aria-hidden="true">{item.name.split(/\s+/).slice(0, 2).map(word => word[0]).join('')}</span>
+              <strong>{item.name}</strong>
+              <span class="role">{item.persona}</span>
+            </figcaption>
+          </figure>
+        ))}
+      </div>
     </div>
   </section>
 )}
 
 <style>
-  section { padding-block: var(--section-space); text-align: center; }
-  .reviews { display: grid; margin-top: clamp(2rem, 3.3vw, 3.6rem); gap: 1.6rem; }
-  figure { display: flex; flex-direction: column; align-items: center; margin: 0; }
-  figure + figure { border-top: 1px solid var(--rule); padding-top: 1.6rem; }
-  .stars { display: flex; gap: .26rem; color: #a77537; }
+  section { padding-block: var(--section-space); background: var(--paper); }
+  header { text-align: center; }
+  .reviews { display: grid; gap: clamp(1rem, 1.8vw, 1.7rem); margin-top: clamp(1.65rem, 3vw, 2.6rem); }
+  figure {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: clamp(1.4rem, 2.5vw, 2.35rem);
+    border-radius: 1.25rem;
+    background: white;
+    box-shadow: 0 6px 24px #50391d08;
+    border: 1px solid #ece5db;
+  }
+  .stars { display: flex; align-items: center; gap: .22rem; color: #b77c2e; }
   blockquote {
-    margin: 1rem auto;
-    max-width: 29ch;
-    font: 400 clamp(1.24rem, 1.65vw, 1.65rem)/1.4 var(--display);
-    letter-spacing: -.018em;
-    text-wrap: balance;
+    margin: 1.25rem 0 1.7rem;
+    font: 400 clamp(1.22rem, 1.62vw, 1.56rem)/1.43 var(--display);
+    letter-spacing: -.014em;
+    text-wrap: pretty;
   }
-  figcaption { margin-top: auto; font-size: .88rem; }
-  span { color: var(--color-text-muted); }
-  span::before { content: '·'; margin-inline: .42rem; }
-  @media (min-width: 780px) {
-    .reviews { grid-template-columns: repeat(3, 1fr); gap: 0; }
-    figure { padding-inline: clamp(1.2rem, 2.9vw, 3rem); }
-    figure + figure { border-top: 0; border-left: 1px solid var(--rule); padding-top: 0; }
-    blockquote { margin-block: 1.35rem 1.6rem; }
+  figcaption {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: .85rem;
+    align-items: center;
+    margin-top: auto;
+    font-size: .92rem;
+    line-height: 1.4;
   }
+  .initials {
+    grid-row: span 2;
+    display: grid;
+    place-items: center;
+    width: 2.9rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #ede3d5;
+    color: #614629;
+    font-size: .87rem;
+    font-weight: 750;
+  }
+  figure:nth-child(3n + 2) .initials { background: #e1e9e0; color: #384f3c; }
+  figure:nth-child(3n) .initials { background: #e3e6ee; color: #394865; }
+  .role { font-size: .82rem; color: var(--color-text-muted); }
+  @media (min-width: 780px) { .reviews { grid-template-columns: repeat(3, 1fr); } }
 </style>
