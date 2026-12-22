@@ -1,32 +1,32 @@
 ---
-const reasons = [
-  { title: 'Warranty details', copy: 'Confirmed for each item' },
-  { title: 'Nairobi pickup', copy: 'Moi Avenue shop' },
-  { title: 'Tested devices', copy: 'Condition checked' },
-  { title: 'Payment options', copy: 'M-PESA and eligible pay on delivery' }
-];
+import StoreIcon from './StoreIcon.astro';
+const benefits = [
+  { icon: 'truck', title: 'Countrywide delivery', copy: 'Across Kenya' },
+  { icon: 'shield', title: 'Warranty support', copy: '3 to 12 months by device' },
+  { icon: 'payment', title: 'Flexible payments', copy: 'M-PESA, card or bank' },
+  { icon: 'pin', title: 'Nairobi pickup', copy: 'Moi Avenue, CBD' }
+] as const;
 ---
-
-<section class="why-buy" aria-label="Why shop with SES ICT HUB">
-  <div class="why-buy__inner">
-    {reasons.map((reason) => (
-      <div class="why-buy__item">
-        <strong>{reason.title}</strong>
-        <span>{reason.copy}</span>
-      </div>
-    ))}
-  </div>
+<section aria-label="Why shop with SES ICT HUB">
+  {benefits.map(({icon, title, copy}) => (
+    <div>
+      <StoreIcon name={icon} size={28} />
+      <p><strong>{title}</strong><span>{copy}</span></p>
+    </div>
+  ))}
 </section>
 
 <style>
-  .why-buy { background: #061633; color: #fff; }
-  .why-buy__inner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(calc(100% - 2 * var(--storefront-gutter)), var(--storefront-content-width)); margin-inline: auto; }
-  .why-buy__item { display: grid; align-content: center; gap: 0.2rem; min-width: 0; padding: 0.9rem 0.7rem; border-bottom: 1px solid rgba(255,255,255,0.12); }
-  .why-buy__item strong { font-size: 0.82rem; line-height: 1.2; }
-  .why-buy__item span { color: #cbd5e1; font-size: 0.72rem; line-height: 1.3; }
+  section { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.1rem .5rem; width: min(92%, 1380px); margin: 0 auto; padding: 1.2rem 0 1.6rem; border-top: 1px solid #ffffff36; }
+  div { display: flex; align-items: center; justify-content: center; gap: .6rem; }
+  div :global(svg) { flex-shrink: 0; width: 21px; }
+  p { display: grid; gap: .26rem; line-height: 1.25; font-size: clamp(.68rem, 3.15vw, .87rem); }
+  span { font-size: .92em; color: #c1c0be; }
   @media (min-width: 760px) {
-    .why-buy__inner { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .why-buy__item { padding: 1rem 1.25rem; border-bottom: 0; border-right: 1px solid rgba(255,255,255,0.12); }
-    .why-buy__item:last-child { border-right: 0; }
+    section { width: min(90%, 1380px); grid-template-columns: repeat(4, 1fr); gap: 0; padding-block: clamp(1.4rem,2vw,2rem); }
+    div { gap: clamp(.6rem,1.2vw,1.25rem); }
+    div + div { border-left: 1px solid #ffffff38; }
+    div :global(svg) { width: clamp(22px,2.2vw,32px); }
+    p { font-size: clamp(.72rem,1.15vw,1.03rem); }
   }
 </style>

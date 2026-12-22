@@ -149,9 +149,13 @@ const faviconVersion = '20260322';
           localStorage.setItem('ses_cart', JSON.stringify(cart));
           window.dispatchEvent(new Event('cart-updated'));
 
-          const originalText = button.dataset.originalLabel || button.textContent || 'Add to cart';
-          button.dataset.originalLabel = originalText;
-          button.textContent = 'Added';
+          const hasIcon = button.hasAttribute('data-cart-icon');
+          if (!button.hasAttribute('data-added')) {
+            button.dataset.originalLabel = button.getAttribute('aria-label') || '';
+            if (!hasIcon) button.dataset.originalText = button.textContent || 'Add to cart';
+          }
+          button.dataset.added = 'true';
+          if (!hasIcon) button.textContent = 'Added';
           button.setAttribute('aria-label', `${item.title} added to cart`);
           button.style.backgroundColor = '#047857';
 
@@ -178,8 +182,10 @@ const faviconVersion = '20260322';
           }
 
           window.setTimeout(() => {
-            button.textContent = originalText;
-            button.removeAttribute('aria-label');
+            if (!hasIcon) button.textContent = button.dataset.originalText || 'Add to cart';
+            if (button.dataset.originalLabel) button.setAttribute('aria-label', button.dataset.originalLabel);
+            else button.removeAttribute('aria-label');
+            delete button.dataset.added;
             button.style.backgroundColor = '';
           }, 1400);
         });

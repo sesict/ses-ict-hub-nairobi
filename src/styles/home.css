@@ -1,9 +1,16 @@
+/* Keep the editorial palette local to the homepage. */
 .home-page {
   width: 100%;
   overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(248, 251, 255, 0.9) 0%, #ffffff 38%),
-    var(--ses-home-bg);
+  --color-text: #26221d;
+  --color-dark: #1b1916;
+  --color-text-muted: #6b6257;
+  --color-primary: #785735;
+  --color-primary-strong: #493523;
+  --shadow-sm: 0 8px 24px #674c3110;
+  --storefront-content-width: 1320px;
+  background: #fff;
+  color: var(--color-text);
 }
 
 .home-container,
@@ -711,4 +718,32 @@
   .deal-strip__track {
     animation: none;
   }
+}
+
+.home-page .section-heading .title,
+.home-page .home-faq__head h2,
+.home-page .section-title {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}
+.home-page .section-heading .copy { text-align: center; justify-items: center; }
+.home-page .use-cases, .home-page .home-faq, .home-page .testimonials { background: #f8f5f0; }
+.home-page .collection-card, .home-page .condition-split .condition-panel, .home-page .home-faq details {
+  border-color: #eae3d9;
+  background: #fff;
+}
+.home-page .condition-split .refurbished, .home-page .collection-product, .home-page .brand-strip__item { background: #f8f5f0; }
+.home-page .brand-strip__item { border-color: transparent; filter: grayscale(1); }
+.home-page .brand-strip__item:hover { filter: none; }
+.home-page .newsletter-shell { background: #181716; }
+.home-page .newsletter .pill-button.primary { background: #f6ecdf; color: #161514; }
+body:has(.home-page) .floating-chat { bottom: 1rem; }
+body:has(.home-page) .floating-chat strong { display: none; }
+body:has(.home-page) .floating-chat .chat-button { width: 48px; height: 48px; padding: 0; box-shadow: 0 4px 18px #0002; }
+body:has(.home-page) .floating-chat .chat-button-icon { background: none; }
+body:has(.home-page) .floating-chat svg { width: 1.6rem; height: 1.6rem; }
+@media (max-width: 759px) {
+  body:has(.home-page) .floating-chat.over-hero { visibility: hidden; }
 }

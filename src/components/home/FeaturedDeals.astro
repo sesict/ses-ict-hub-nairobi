@@ -1,174 +1,259 @@
 ---
 import type { CatalogProduct } from '../../types/catalog';
-import ProductCard from '../ui/ProductCard.astro';
-import { getCatalogCategoryKey } from '../../lib/catalog';
-import { getStoreCategoryBySlug } from '../../lib/productPresentation';
+import { getCatalogCategoryKey, getConditionLabel, getProductSpecChips } from '../../lib/catalog';
+import { getPrimaryImage } from '../../lib/images';
+import { formatKES, getCompareAtPrice } from '../../lib/pricing';
+import StoreIcon from './StoreIcon.astro';
 
-interface Props {
-  products: CatalogProduct[];
-  publicSupabaseUrl?: string | undefined;
-}
+interface Props { products: CatalogProduct[]; publicSupabaseUrl?: string | undefined; }
+const { products, publicSupabaseUrl } = Astro.props;
 
-const { products, publicSupabaseUrl } = Astro.props as Props;
-const visibleProducts = products.slice(0, 12);
-const filterCategories = [...new Set(visibleProducts.map(getCatalogCategoryKey))];
-const categoryLabel = (value: string) => getStoreCategoryBySlug(value)?.label || value;
+// Keep compact display names and optimized local photography paired with the exact catalogue item.
+const editorial: Record<string, [string, string, string]> = {
+  'lenovo-ideapad-slim-3-15irh10-512gb-ssd': ['ideapad-slim', 'Lenovo IdeaPad Slim 3', 'Core i7 · 512GB SSD'],
+  'hp-laserjet-m111a-7md67a-b19': ['m111a', 'HP LaserJet M111a', 'Monochrome laser printer'],
+  'hp-victus-15-fa2787nr-core-i7-13th-gen-16gb-512gb-ssd-rtx-5060-8gb': ['victus', 'HP Victus 15', 'Core i7 · 16GB RAM · 512GB SSD'],
+  'hp-prodesk-600-g9-i5-tower-12th-gen-1tb-hdd': ['prodesk-600', 'HP ProDesk 600 G9', 'Core i5 · 8GB RAM · 1TB HDD'],
+  'toshiba-dynabook-k50-64gb-storage': ['dynabook', 'Toshiba Dynabook K50', 'Celeron · 4GB RAM · 64GB'],
+  'hp-laserjet-mfp-m141a-150a-7md73a': ['m141a', 'HP LaserJet M141a', 'Print, copy and scan'],
+  'lenovo-loq-15-gaming-ai-i7-13650hx-16gb-512gb-ssd-rtx-5050-8gb-15-6-fhd-144hz': ['loq', 'Lenovo LOQ 15', 'Core i7 · 16GB RAM · 512GB SSD'],
+  'hp-elitedesk-800-g6-i7-mini-desktop-10th-gen-256gb-ssd': ['elitedesk', 'HP EliteDesk 800 G6', 'Core i7 · 8GB RAM · 256GB SSD'],
+  'lenovo-ideapad-3-64gb-storage': ['ideapad', 'Lenovo IdeaPad 3', 'Celeron · 4GB RAM · 64GB'],
+  'hp-officejet-pro-9720-wide-format-all-in-one-53n94c-614': ['officejet', 'HP OfficeJet Pro 9720', 'Wide-format all-in-one printer'],
+  'lenovo-legion-5-16iax10-core-ultra-9-32gb-1tb-ssd-rtx-5060-8gb': ['legion', 'Lenovo Legion 5', 'Core Ultra 9 · 32GB RAM · 1TB SSD'],
+  'hp-prodesk-400-g6-i3-sff-9th-gen-500gb-hdd': ['prodesk-400', 'HP ProDesk 400 G6', 'Core i3 · 8GB RAM · 500GB HDD']
+};
+const order = Object.keys(editorial);
+const rank = (product: CatalogProduct) => editorial[product.slug] ? order.indexOf(product.slug) : order.length;
+const items = products.slice(0, 12).sort((a,b) => rank(a) - rank(b));
+const filters = new Map(items.map(product => [getCatalogCategoryKey(product), product.category]));
+const first = Math.min(2, Math.floor((items.length - 1) / 2));
 ---
 
-{visibleProducts.length > 0 && (
-  <section class="featured-deals" aria-labelledby="featured-deals-title" data-featured-deals>
-    <div class="featured-deals__inner">
-      <div class="featured-deals__head">
-        <div>
-          <p>Featured deals</p>
-          <h2 id="featured-deals-title">Deals worth checking now.</h2>
-          <span>Current listed deals. Confirm availability before ordering.</span>
-        </div>
-        <a href="/shop?sort=featured&in_stock=1">Browse Shop</a>
+{items.length > 0 && (
+  <section class="showcase" id="featured" aria-labelledby="featured-title" aria-roledescription="carousel">
+    <header>
+      <p>Our collection</p>
+      <h2 id="featured-title">Featured Products</h2>
+      <div class="tools">
+        <select aria-label="Filter featured products">
+          <option value="all">All categories</option>
+          {Array.from(filters).map(([key, label]) => <option value={key}>{label}</option>)}
+          <option value="saved">Saved products</option>
+        </select>
+        <a href="/shop?sort=featured&in_stock=1">View shop <StoreIcon name="arrow" size={17} /></a>
       </div>
-
-      {filterCategories.length > 1 && (
-        <div class="featured-deals__filters" aria-label="Filter featured deals by category">
-          <button type="button" data-deal-filter="all" aria-pressed="true">All</button>
-          {filterCategories.map((category) => (
-            <button type="button" data-deal-filter={category} aria-pressed="false">{categoryLabel(category)}</button>
-          ))}
-        </div>
-      )}
-      <p class="sr-only" role="status" aria-live="polite" data-filter-status></p>
-
-      <div class="featured-deals__grid">
-        {visibleProducts.map((product) => (
-          <div class="featured-deals__item" data-deal-category={getCatalogCategoryKey(product)}>
-            <span>{categoryLabel(getCatalogCategoryKey(product))}</span>
-            <ProductCard product={product} publicSupabaseUrl={publicSupabaseUrl} />
-          </div>
-        ))}
+    </header>
+    <div class="stage">
+      <div class="track">
+        {items.map((product, index) => {
+          const display = editorial[product.slug];
+          const image = display ? `/site-assets/featured/${display[0]}.webp` : getPrimaryImage(product, {publicSupabaseUrl});
+          const name = display?.[1] || product.title;
+          const specs = display?.[2] || getProductSpecChips(product).join(' · ');
+          const previous = getCompareAtPrice(product);
+          return (
+            <article data-position={index - first} data-category={getCatalogCategoryKey(product)} data-slug={product.slug}>
+              <span class="condition">{product.condition === 'refurbished' ? 'Refurbished' : getConditionLabel(product)}</span>
+              <button class="save" aria-label={`Save ${name}`} aria-pressed="false" type="button"><StoreIcon name="heart" size={19} /></button>
+              <a href={`/product/${product.slug}`} class="product">
+                <img src={image} width="640" height="640" alt={name} loading="lazy" decoding="async" />
+                <h3>{name}</h3>
+                <p>{specs}</p>
+              </a>
+              <footer>
+                <div>
+                  {previous && <del>{formatKES(previous)}</del>}
+                  <strong>{formatKES(product.price_kes)}</strong>
+                </div>
+                <button type="button" class="buy" data-cart-icon data-add-to-cart data-id={product.id} data-title={product.title}
+                  data-slug={product.slug} data-price={product.price_kes} data-image={image}
+                  aria-label={`Add ${name} to cart`}>
+                  <StoreIcon name="cart" size={18} /><span>Add to Cart</span>
+                </button>
+              </footer>
+            </article>
+          );
+        })}
       </div>
+      <p class="empty" hidden>Tap a heart to save a featured product on this device.</p>
+      <button class="step prev" type="button" aria-label="Previous product"><StoreIcon name="arrow" /></button>
+      <button class="step next" type="button" aria-label="Next product"><StoreIcon name="arrow" /></button>
     </div>
+    <div class="markers" aria-hidden="true">{items.map((_,index) => <i class:list={{active:index===first}} />)}</div>
+    <span class="sr-only" role="status"></span>
   </section>
 )}
 
 <script>
-  document.querySelectorAll('[data-featured-deals]').forEach((section) => {
-    const buttons = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-deal-filter]'));
-    const items = Array.from(section.querySelectorAll<HTMLElement>('[data-deal-category]'));
-    const status = section.querySelector<HTMLElement>('[data-filter-status]');
-    buttons.forEach((button) => button.addEventListener('click', () => {
-      const filter = button.dataset.dealFilter || 'all';
-      buttons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
-      let visible = 0;
-      items.forEach((item) => {
-        item.hidden = filter !== 'all' && item.dataset.dealCategory !== filter;
-        if (!item.hidden) visible += 1;
+  const root = document.querySelector<HTMLElement>('#featured');
+  if (root) {
+    const cards = Array.from(root.querySelectorAll('article'));
+    const markers = root.querySelectorAll('i');
+    const filter = root.querySelector('select')!;
+    const stage = root.querySelector<HTMLElement>('.stage')!;
+    const savedKey = 'ses_featured_saved';
+    let saved = new Set<string>();
+    try { saved = new Set(JSON.parse(localStorage.getItem(savedKey) || '[]')); } catch { /* In-memory only */ }
+    let active = cards.findIndex(card => card.dataset.position === '0');
+    let visible = cards;
+    function render() {
+      const count = visible.length;
+      const middle = Math.floor((count - 1) / 2);
+      cards.forEach(card => {
+        const index = visible.indexOf(card);
+        card.hidden = index === -1;
+        if (!card.hidden) card.dataset.position = String((index - active + count + middle) % count - middle);
       });
-      if (status) status.textContent = `Showing ${visible} ${visible === 1 ? 'deal' : 'deals'}.`;
-    }));
-  });
+      root!.querySelectorAll<HTMLButtonElement>('.step').forEach(button => button.hidden = count < 2);
+      markers.forEach((dot, index) => {
+        dot.hidden = index >= count;
+        dot.classList.toggle('active', index === active);
+      });
+      stage.querySelector<HTMLElement>('.empty')!.hidden = count !== 0;
+      const title = visible[active]?.querySelector('h3')?.textContent;
+      root!.querySelector('[role="status"]')!.textContent = count ? `${title}, ${active+1} of ${count}` : 'No saved products.';
+    }
+    function applyFilter() {
+      visible = cards.filter(card => filter.value === 'all' || (filter.value === 'saved'
+        ? saved.has(card.dataset.slug!) : card.dataset.category === filter.value));
+      active = Math.max(0, Math.min(2, Math.floor((visible.length - 1) / 2)));
+      render();
+    }
+    filter.addEventListener('change', applyFilter);
+    cards.forEach(card => {
+      const button = card.querySelector<HTMLButtonElement>('.save')!;
+      const slug = card.dataset.slug!;
+      button.setAttribute('aria-pressed', String(saved.has(slug)));
+      button.addEventListener('click', () => {
+        if (saved.has(slug)) saved.delete(slug);
+        else saved.add(slug);
+        try { localStorage.setItem(savedKey, JSON.stringify([...saved])); } catch { /* Storage unavailable */ }
+        button.setAttribute('aria-pressed', String(saved.has(slug)));
+        if (filter.value === 'saved') {
+          applyFilter();
+          filter.focus();
+        }
+      });
+    });
+    function move(by: number) {
+      if (visible.length < 2) return;
+      active = (active + by + visible.length) % visible.length;
+      render();
+    }
+    stage.querySelector('.prev')?.addEventListener('click', () => move(-1));
+    stage.querySelector('.next')?.addEventListener('click', () => move(1));
+    let start: Touch | undefined;
+    stage.addEventListener('touchstart', event => { start = event.touches[0]; }, { passive: true });
+    stage.addEventListener('touchend', event => {
+      const end = event.changedTouches[0];
+      if (!start || !end) return;
+      const delta = start.clientX - end.clientX;
+      if (Math.abs(delta) > Math.max(40, Math.abs(start.clientY - end.clientY))) move(Math.sign(delta));
+      start = undefined;
+    });
+    applyFilter();
+  }
 </script>
 
 <style>
-  .featured-deals {
-    padding-block: clamp(3rem, 7vw, 5.5rem);
-    background: #ffffff;
+  .showcase {
+    background: radial-gradient(ellipse at top, #fffdf9, transparent 75%), #f4eee5;
+    color: #251e17;
+    padding: clamp(2.4rem, 3.4vw, 4rem) 0 2.25rem;
+    scroll-margin-top: -6rem;
   }
-
-  .featured-deals__inner {
-    display: grid;
-    gap: clamp(1.4rem, 4vw, 2.25rem);
-    width: min(calc(100% - 2 * var(--storefront-gutter)), var(--storefront-content-width));
-    margin-inline: auto;
+  header, .stage { width: min(90%, 1380px); margin: auto; position: relative; text-align: center; }
+  header > p { font-size: .72rem; text-transform: uppercase; color: #78634a; letter-spacing: .19em; font-weight: 700; }
+  h2, h3 { color: inherit; font-family: Georgia, 'Times New Roman', serif; font-weight: 500; letter-spacing: -.04em; }
+  h2 { margin: .35rem 0 .8rem; font-size: clamp(2.15rem, 4.2vw, 4.3rem); line-height: 1.06; }
+  .tools, .tools a, .tools select { display: flex; align-items: center; justify-content: space-between; color: #574636; font-weight: 700; font-size: .82rem; }
+  .tools a, .tools select { gap: .65rem; min-height: 44px; cursor: pointer; }
+  .tools select { border: 0; background: transparent; max-width: 55%; }
+  .stage { margin-block: 1rem 1.8rem; touch-action: pan-y pinch-zoom; }
+  .track { display: flex; align-items: center; justify-content: center; gap: 1.2%; }
+  article {
+    display: none;
+    position: relative;
+    flex: 0 0 min(86%, 20rem);
+    text-align: left;
+    padding: 1.2rem;
+    background: linear-gradient(#fffcf7, #fcf8f1);
+    border: 1px solid #fff;
+    border-radius: 1.25rem;
+    box-shadow: 0 12px 26px #64441814, 0 2px 4px #6444180a;
   }
-
-  .featured-deals__filters { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.2rem; scrollbar-width: thin; }
-  .featured-deals__filters button { flex: 0 0 auto; min-height: 2.75rem; padding: 0.6rem 1rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #0b1220; font-weight: 800; cursor: pointer; }
-  .featured-deals__filters button[aria-pressed='true'] { border-color: #155dfc; background: #155dfc; color: #fff; }
-  .featured-deals__filters button:focus-visible { outline: 3px solid #36f4a4; outline-offset: 2px; }
-  .featured-deals__item[hidden] { display: none; }
-
-  .featured-deals__head {
-    display: grid;
-    gap: 1rem;
-    align-items: end;
-  }
-
-  .featured-deals__head p {
-    color: var(--color-primary);
-    font-size: 0.72rem;
-    font-weight: 900;
-    letter-spacing: 0.14em;
+  article[data-position="0"]:not([hidden]) { display: block; order: 0; box-shadow: 0 16px 36px #70492624; }
+  .condition {
+    display: inline-block;
+    background: #f4e7d2;
+    color: #71512d;
+    font-size: .64rem;
+    font-weight: 800;
     text-transform: uppercase;
+    letter-spacing: .04em;
+    padding: .3rem .55rem;
+    border-radius: .45rem;
   }
-
-  .featured-deals__head h2 {
-    max-width: 48rem;
-    color: #0b1220;
-    font-size: clamp(2rem, 5vw, 3.4rem);
-    line-height: 0.98;
+  button { color: inherit; }
+  .save, .buy, .step { align-items: center; justify-content: center; border-radius: 100%; width: 44px; height: 44px; }
+  .save { display: flex; position: absolute; right: .4rem; top: .55rem; }
+  .save[aria-pressed=true] :global(svg) { fill: currentColor; color: #9b5d29; }
+  .product { display: block; }
+  .product img { width: 100%; height: 12.5rem; object-fit: contain; margin: .5rem auto .8rem; mix-blend-mode: multiply; }
+  .product h3 { font-size: 1.42rem; line-height: 1.16; }
+  .product p { margin-top: .5rem; font-size: .82rem; line-height: 1.55; min-height: 2.55rem; color: #665e55; }
+  footer { display: flex; align-items: center; justify-content: space-between; gap: .25rem; margin-top: .8rem; }
+  footer strong, del { display: block; line-height: 1.35; white-space: nowrap; }
+  footer strong { font-size: 1.05rem; letter-spacing: -.04em; }
+  del { font-size: .78rem; color: #746b5f; margin-bottom: .2rem; }
+  .buy { display: inline-flex; background: #f3e6d2; color: #795931; font-size: .76rem; font-weight: 700; }
+  .buy[data-added] { color: white; }
+  .buy[data-added] :global(svg), .buy[data-added] span { display: none; }
+  .buy[data-added]::after { content: "✓"; font-size: 1.2rem; }
+  .buy span { display: none; }
+  [data-position="0"] .buy { background: #302820; color: white; border-radius: .85rem; }
+  .step:not([hidden]) { display: flex; }
+  .step { position: absolute; top: 45%; background: #fffdfa; box-shadow: 0 4px 15px #73572e20; }
+  .prev { left: 0; transform: translateX(-24%) rotate(180deg); }
+  .next { right: 0; transform: translateX(24%); }
+  .buy:hover, .step:hover { background: #916b41; color: white; }
+  .markers { display: flex; justify-content: center; align-items: center; gap: .6rem; }
+  i { height: .44rem; width: .44rem; border-radius: 1rem; background: #d8cbb9; }
+  i.active { background: #996b34; width: 1.35rem; }
+  .empty { padding-block: 3rem; }
+  .showcase :focus-visible { outline: 2px solid #815c36; outline-offset: 3px; }
+  @media (min-width: 370px) and (max-width: 739px), (min-width: 890px) and (max-width: 1159px), (min-width: 1280px) {
+    [data-position="0"] .buy { gap: .4rem; padding: 0 .75rem; width: auto; }
+    [data-position="0"] .buy:not([data-added]) span { display: inline; }
   }
-
-  .featured-deals__head span {
-    display: block;
-    max-width: 34rem;
-    margin-top: 0.55rem;
-    color: #64748b;
-    font-size: 1rem;
+  @media (min-width: 740px) {
+    .stage { margin-block: 2.2rem; }
+    article { flex-basis: 30%; padding: clamp(.8rem,1.2vw,1.2rem); }
+    article[data-position="0"] { flex-basis: 35%; padding-block: 1.55rem; }
+    article:is([data-position="-1"], [data-position="1"]):not([hidden]) { display: block; }
+    [data-position="-1"] { order: -1; }
+    [data-position="1"] { order: 1; }
+    .prev { transform: translateX(-50%) rotate(180deg); }
+    .next { transform: translateX(50%); }
+    .product img { height: clamp(9rem,14vw,13rem); }
+    [data-position="0"] img { height: clamp(11rem,16vw,15rem); }
+    .product h3 { font-size: clamp(1.14rem,1.45vw,1.5rem); }
+    [data-position="0"] h3 { font-size: clamp(1.42rem,1.85vw,1.9rem); }
+    [data-position="0"] strong { font-size: clamp(1.1rem,1.4vw,1.45rem); }
+    .tools { position: absolute; inset: auto 0 0; }
+    .tools select, .tools a { font-size: .92rem; }
   }
-
-  .featured-deals__head a {
-    display: inline-flex;
-    justify-self: start;
-    align-items: center;
-    justify-content: center;
-    min-height: 2.75rem;
-    padding: 0.75rem 1rem;
-    border: 1px solid rgba(203, 213, 225, 0.85);
-    border-radius: 999px;
-    color: #0b1220;
-    font-weight: 900;
+  @media (min-width: 1160px) {
+    article { flex-basis: 18.5%; }
+    article[data-position="0"] { flex-basis: 23%; }
+    article:is([data-position="-2"], [data-position="2"]):not([hidden]) { display: block; padding-block: .8rem; }
+    [data-position="-2"] { order: -2; }
+    [data-position="2"] { order: 2; }
+    [data-position="-2"] img, [data-position="2"] img { height: clamp(8rem,12vw,11rem); }
   }
-
-  .featured-deals__grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(0.85rem, 2vw, 1.25rem);
+  @media (prefers-reduced-motion: no-preference) {
+    article[data-position="0"] { animation: lift .25s ease-out; }
+    @keyframes lift { from { transform: translateY(5px); } }
   }
-
-  .featured-deals__item {
-    display: grid;
-    gap: 0.55rem;
-    min-width: 0;
-  }
-
-  .featured-deals__item > span {
-    display: inline-flex;
-    justify-self: start;
-    align-items: center;
-    min-height: 1.85rem;
-    padding: 0.35rem 0.65rem;
-    border-radius: 999px;
-    background: #061633;
-    color: #ffffff;
-    font-size: 0.68rem;
-    font-weight: 900;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  @media (min-width: 680px) {
-    .featured-deals__head {
-      grid-template-columns: minmax(0, 1fr) auto;
-    }
-
-    .featured-deals__head a {
-      justify-self: end;
-    }
-  }
-
-  @media (min-width: 1080px) {
-    .featured-deals__grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-  }
-
 </style>

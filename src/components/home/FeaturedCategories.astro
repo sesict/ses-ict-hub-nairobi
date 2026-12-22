@@ -1,158 +1,48 @@
 ---
-import { buildImageOnError, getSiteAssets } from '../../lib/siteAssets';
 import { STOREFRONT_CATEGORIES } from '../../lib/productPresentation';
+import { formatKES } from '../../lib/pricing';
 
-interface Props { startingPrices: Record<string, number>; categoryImages: Record<string, string>; }
-const { startingPrices, categoryImages } = Astro.props as Props;
-const startingPriceLabel = (key: string) => {
-  const price = startingPrices[key];
-  return price ? `From KES ${new Intl.NumberFormat('en-KE').format(price)}` : 'Check availability';
+interface Props { startingPrices: Record<string, number>; }
+const { startingPrices } = Astro.props;
+const images: Record<string, string> = {
+  laptops: 'ideapad-slim', 'gaming-laptops': 'loq', printers: 'm111a', desktops: 'prodesk-600',
+  monitors: 'monitors', projectors: 'projectors', tablets: 'tablets', ups: 'ups',
+  networking: 'networking', accessories: 'accessories', software: 'software'
 };
-
-const siteAssets = getSiteAssets(import.meta.env.PUBLIC_SUPABASE_URL);
-const fallbackImage = '/product-placeholder.svg';
-const defaultCategoryImages: Record<string, { src: string; fallback: string }> = {
-  laptops: siteAssets.categoryCards.laptops,
-  'gaming-laptops': siteAssets.categoryCards.laptops,
-  printers: siteAssets.categoryCards.printers,
-  smartphones: siteAssets.categoryCards.smartphones,
-  desktops: siteAssets.categoryCards.desktops,
-  accessories: siteAssets.categoryCards.accessories
-};
-const categories = STOREFRONT_CATEGORIES
-  .filter((category) => startingPrices[category.slug] !== undefined)
-  .map((category) => ({
-    title: category.label,
-    key: category.slug,
-    href: `/category/${category.slug}`,
-    image: categoryImages[category.slug]
-      ? { src: categoryImages[category.slug], fallback: fallbackImage }
-      : defaultCategoryImages[category.slug] || siteAssets.categoryCards.accessories,
-    alt: `${category.label} at SES ICT HUB`
-  }));
+const categories = STOREFRONT_CATEGORIES.filter(({slug}) => startingPrices[slug] !== undefined);
 ---
-
-<section class="category-strip" aria-labelledby="category-strip-title">
-  <div class="category-strip__inner">
-    <div class="category-strip__head">
-      <p>Shop faster</p>
-      <h2 id="category-strip-title">Start by category.</h2>
-    </div>
-
-    <div class="category-strip__scroller" aria-label="Featured categories">
-      {categories.map((category) => (
-        <a href={category.href} class="category-strip__item">
-          <span class="category-strip__media">
-            <img
-              src={category.image.src}
-              alt={category.alt}
-              width="700"
-              height="700"
-              loading="lazy"
-              decoding="async"
-              onerror={buildImageOnError(category.image.fallback, fallbackImage)}
-            />
-          </span>
-          <span>{category.title}</span>
-          <small class="category-strip__price">{startingPriceLabel(category.key)}</small>
-        </a>
-      ))}
-    </div>
+<section aria-labelledby="category-title">
+  <h2 id="category-title">Shop by Category</h2>
+  <div class="categories">
+    {categories.map(({slug, label}) => (
+      <a href={`/category/${slug}`}>
+        <span>
+          <img src={images[slug] ? `/site-assets/featured/${images[slug]}.webp` : `/site-assets/category-${slug}.webp`}
+            alt="" width="200" height="200" loading="lazy" decoding="async" />
+        </span>
+        <strong>{label}</strong>
+        <small>From {formatKES(startingPrices[slug])}</small>
+      </a>
+    ))}
   </div>
 </section>
 
 <style>
-  .category-strip {
-    background: #f8fafc;
-    padding-block: clamp(1.5rem, 4vw, 2.5rem);
-  }
-
-  .category-strip__inner {
-    display: grid;
-    gap: 1rem;
-    width: min(calc(100% - 2 * var(--storefront-gutter)), var(--storefront-content-width));
-    margin-inline: auto;
-  }
-
-  .category-strip__head {
-    display: grid;
-    gap: 0.25rem;
-    text-align: center;
-  }
-
-  .category-strip__head p {
-    color: var(--color-primary);
-    font-size: 0.72rem;
-    font-weight: 900;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-  }
-
-  .category-strip__head h2 {
-    color: #0b1220;
-    font-size: clamp(1.4rem, 3vw, 2rem);
-  }
-
-  .category-strip__scroller {
+  section { background: white; padding: clamp(2.6rem,5vw,5rem) 0; }
+  h2 { text-align: center; font: 500 clamp(2rem,3.5vw,3.5rem)/1.1 Georgia,serif; letter-spacing: -.04em; }
+  .categories {
     display: flex;
-    gap: clamp(1rem, 3vw, 2rem);
+    flex-wrap: wrap;
     justify-content: center;
-    overflow-x: auto;
-    padding: 0.4rem 0.2rem 0.7rem;
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
+    gap: 1.6rem 0;
+    margin: 2rem auto 0;
+    width: min(94%, 1380px);
   }
-
-  .category-strip__scroller::-webkit-scrollbar {
-    display: none;
-  }
-
-  .category-strip__item {
-    display: grid;
-    flex: 0 0 7.5rem;
-    justify-items: center;
-    gap: 0.65rem;
-    color: #0f172a;
-    font-weight: 900;
-    text-align: center;
-    scroll-snap-align: center;
-  }
-
-  .category-strip__price { color: #475569; font-size: 0.78rem; font-weight: 600; line-height: 1.25; }
-
-  .category-strip__media {
-    display: grid;
-    place-items: center;
-    width: clamp(5.8rem, 14vw, 7.5rem);
-    aspect-ratio: 1;
-    overflow: hidden;
-    border: 3px solid #ffffff;
-    border-radius: 50%;
-    background: #ffffff;
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.11);
-    transition: transform 180ms ease, box-shadow 180ms ease;
-  }
-
-  .category-strip__item:hover .category-strip__media {
-    transform: translateY(-3px);
-    box-shadow: 0 22px 48px rgba(15, 23, 42, 0.15);
-  }
-
-  .category-strip__media img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  @media (max-width: 680px) {
-    .category-strip__head {
-      text-align: left;
-    }
-
-    .category-strip__scroller {
-      justify-content: flex-start;
-      margin-inline: -1rem;
-      padding-inline: 1rem;
-    }
-  }
+  a { width: 33.33%; text-align: center; display: grid; justify-items: center; align-content: start; gap: .4rem; font-size: clamp(.72rem,2.3vw,.95rem); line-height: 1.35; }
+  span { display: grid; place-items: center; width: min(83%, 7.2rem); aspect-ratio: 1; border-radius: 50%; background: #f7f4ee; margin-bottom: .35rem; }
+  img { width: 75%; height: 75%; object-fit: contain; mix-blend-mode: multiply; }
+  a:hover span { background: #eee4d4; }
+  small { color: #766a5b; }
+  @media(min-width: 640px) { a { width: 16.66%; font-size: .84rem; } }
+  @media(min-width: 1280px) { a { width: 9.09%; font-size: .8rem; } }
 </style>
