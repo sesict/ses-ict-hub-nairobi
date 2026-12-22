@@ -9,12 +9,14 @@ import { getSiteAssets } from '../../lib/siteAssets';
 import { sanitizeProductDescription } from '../../lib/sanitize';
 import { getProductPresentation, getWarrantyLabel, normalizeText } from '../../lib/productPresentation';
 import { getProductSeo } from '../../lib/seo';
+import { isEmergencyCatalogMode } from '../../lib/emergency-mode';
 import { buildProductJsonLd } from '../../lib/structuredData';
 import { buildWhatsAppLink } from '../../lib/storefront';
 import type { CatalogProduct } from '../../types/catalog';
 
 export const prerender = false;
 const { slug } = Astro.params;
+const emergencyMode = isEmergencyCatalogMode();
 Astro.response.headers.set('Cache-Control', 'no-store');
 const publishedProducts = await getPublishedCatalogProducts(Astro.locals);
 let product: CatalogProduct | null = publishedProducts.find((entry) => entry.slug === slug) || null;
@@ -207,7 +209,7 @@ const productStructuredData = buildProductJsonLd(product, {
           )}
 
           <div class="cta-stack">
-            {presentation.stock.isInStock ? (
+            {!emergencyMode && (presentation.stock.isInStock ? (
               <button
                 class="pill-button primary add-to-cart-btn cta-button"
                 data-add-to-cart
@@ -224,7 +226,7 @@ const productStructuredData = buildProductJsonLd(product, {
               <button class="pill-button primary cta-button" disabled aria-disabled="true">
                 Out of Stock
               </button>
-            )}
+            ))}
             <a
               href={productWhatsappHref}
               class="pill-button whatsapp-button cta-button"
@@ -298,9 +300,9 @@ const productStructuredData = buildProductJsonLd(product, {
     </div>
   </div>
 
-  <StickyATC product={product} />
+  {!emergencyMode && <StickyATC product={product} />}
   <script type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbData)} />
-  <script type="application/ld+json" is:inline set:html={JSON.stringify(productStructuredData)} />
+  {!emergencyMode && <script type="application/ld+json" is:inline set:html={JSON.stringify(productStructuredData)} />}
 
   <script>
     const mainImage = document.getElementById('main-product-image');

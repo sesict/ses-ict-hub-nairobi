@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { getRuntimeEnv } from './runtime';
 import { withPublicCatalogCache } from './catalog-cache';
+import { isEmergencyCatalogMode } from './emergency-mode';
 import type { SessionLocals } from './app-types';
 import type { CatalogProduct, HomepageBrandCount, HomepageCategoryCount } from '../types/catalog';
 import { buildBrandFilterHref } from './filters';
@@ -416,7 +417,20 @@ export function getProductSpecChips(product: CatalogProduct, limit = 3) {
   return chips.slice(0, limit);
 }
 
+let emergencyProducts: CatalogProduct[] | undefined;
+
 export async function getPublicCatalog(source?: CatalogRuntimeSource, slugs?: string[]) {
+  if (isEmergencyCatalogMode()) {
+    // Do not permit snapshot prices to validate purchases or targeted queries.
+    if (slugs) throw new Error('Live catalog access is temporarily unavailable.');
+    if (!emergencyProducts) {
+      const { emergencyCatalogRows } = await import('./emergency-catalog');
+      emergencyProducts = normalizeCatalogProducts(emergencyCatalogRows)
+        .filter((product) => product.slug && product.title && product.price_kes > 0)
+        .map((product) => ({ ...product, id: product.slug }));
+    }
+    return [...emergencyProducts];
+  }
   const { PUBLIC_SUPABASE_URL: url, PUBLIC_SUPABASE_ANON_KEY: key } = getRuntimeEnv(source);
   if (!url || !key) {
     const { getAllLocalCatalogProducts } = await import('./products');
