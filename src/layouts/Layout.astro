@@ -4,6 +4,11 @@ import AnnouncementStrip from '../components/AnnouncementStrip.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import FloatingChat from '../components/FloatingChat.astro';
+import { isEmergencyCatalogMode, EMERGENCY_CATALOG_SNAPSHOT_DATE } from '../lib/emergency-mode';
+import { buildWhatsAppLink } from '../lib/storefront';
+const emergencyMode = isEmergencyCatalogMode();
+const emergencyWhatsApp = buildWhatsAppLink('Hi SES ICT HUB, please confirm the latest product prices and availability.');
+if (emergencyMode) Astro.response.headers.set('Cache-Control', 'no-store');
 
 interface Props {
   title: string;
@@ -95,9 +100,10 @@ const faviconVersion = '20260322';
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   </head>
-  <body>
+  <body class:list={[{ 'emergency-catalog': emergencyMode }]}>
     {!hideAnnouncementStrip && <AnnouncementStrip />}
     <Header />
+    {emergencyMode && <aside role="status" style="padding: 0.85rem 1rem; background: #fff5db; color: #513b0b; text-align: center; border-bottom: 1px solid #efdcab;">Temporary catalogue: prices and stock are from {EMERGENCY_CATALOG_SNAPSHOT_DATE}. Some photos and online checkout are unavailable. Please <a href={emergencyWhatsApp} target="_blank" rel="noreferrer" style="font-weight: 700; text-decoration: underline;">confirm price, stock and order on WhatsApp</a>.</aside>}
     <main>
       <slot />
     </main>
@@ -193,6 +199,7 @@ const faviconVersion = '20260322';
 </html>
 
 <style is:global>
+  .emergency-catalog [data-add-to-cart] { display: none !important; }
   main {
     min-height: 60vh;
   }

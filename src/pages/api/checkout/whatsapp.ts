@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { buildWhatsAppLink } from '../../../lib/storefront';
 import { getPublicCatalog } from '../../../lib/catalog';
+import { isEmergencyCatalogMode } from '../../../lib/emergency-mode';
 import type { SessionLocals } from '../../../lib/app-types';
 import { recordServerEvent } from '../../../lib/server/analytics';
 import { verifyTurnstileToken } from '../../../lib/server/turnstile';
@@ -175,6 +176,9 @@ function getSessionUser(locals: unknown) {
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {
+  if (isEmergencyCatalogMode()) {
+    return errorResponse(503, 'CHECKOUT_TEMPORARILY_UNAVAILABLE', 'Please contact SES ICT HUB on WhatsApp to confirm prices and place your order.');
+  }
   try {
     const payloadBytes = Number(request.headers.get('content-length') || 0);
     if (Number.isFinite(payloadBytes) && payloadBytes > MAX_PAYLOAD_BYTES) {

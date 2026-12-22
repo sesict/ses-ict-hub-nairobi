@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { getRuntimeEnv } from './runtime';
+import { withPublicCatalogCache } from './catalog-cache';
+import { isEmergencyCatalogMode } from './emergency-mode';
 import type { SessionLocals } from './app-types';
 import type { CatalogProduct, HomepageBrandCount, HomepageCategoryCount } from '../types/catalog';
 import { buildBrandFilterHref } from './filters';
@@ -415,7 +417,20 @@ export function getProductSpecChips(product: CatalogProduct, limit = 3) {
   return chips.slice(0, limit);
 }
 
+let emergencyProducts: CatalogProduct[] | undefined;
+
 export async function getPublicCatalog(source?: CatalogRuntimeSource, slugs?: string[]) {
+  if (isEmergencyCatalogMode()) {
+    // Do not permit snapshot prices to validate purchases or targeted queries.
+    if (slugs) throw new Error('Live catalog access is temporarily unavailable.');
+    if (!emergencyProducts) {
+      const { emergencyCatalogRows } = await import('./emergency-catalog');
+      emergencyProducts = normalizeCatalogProducts(emergencyCatalogRows)
+        .filter((product) => product.slug && product.title && product.price_kes > 0)
+        .map((product) => ({ ...product, id: product.slug }));
+    }
+    return [...emergencyProducts];
+  }
   const { PUBLIC_SUPABASE_URL: url, PUBLIC_SUPABASE_ANON_KEY: key } = getRuntimeEnv(source);
   if (!url || !key) {
     const { getAllLocalCatalogProducts } = await import('./products');
@@ -423,42 +438,47 @@ export async function getPublicCatalog(source?: CatalogRuntimeSource, slugs?: st
   }
   if (slugs?.length === 0) return [];
 
-  const supabase = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
-  });
-  const productsBySlug = new Map<string, CatalogProduct>();
-  let lastSlug: string | undefined;
+  const load = async () => {
+    const supabase = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    });
+    const productsBySlug = new Map<string, CatalogProduct>();
+    let lastSlug: string | undefined;
 
-  while (true) {
-    const { data, error } = await runProductsQuery((columns) => {
-      let query = supabase.from('products').select(columns).eq('status', 'active');
-      if (slugs) query = query.in('slug', slugs);
-      if (lastSlug) query = query.gt('slug', lastSlug);
-      return query.order('slug').limit(500).abortSignal(AbortSignal.timeout(5000));
-    }, HOMEPAGE_PRODUCT_COLUMN_NAMES);
+    while (true) {
+      const { data, error } = await runProductsQuery((columns) => {
+        let query = supabase.from('products').select(columns).eq('status', 'active');
+        if (slugs) query = query.in('slug', slugs);
+        if (lastSlug) query = query.gt('slug', lastSlug);
+        return query.order('slug').limit(500).abortSignal(AbortSignal.timeout(5000));
+      }, HOMEPAGE_PRODUCT_COLUMN_NAMES);
 
-    if (error || !data) {
-      console.error('Unable to read the public product catalog', error?.code);
-      throw new Error('The product catalog is temporarily unavailable.');
-    }
-    if (data.length === 0) break;
-
-    const page = normalizeCatalogProducts(data as unknown as Record<string, unknown>[]);
-    for (const product of page) {
-      if (product.slug && product.title && product.price_kes > 0) {
-        // The storefront has always keyed saved carts by slug.
-        productsBySlug.set(product.slug, { ...product, id: product.slug });
+      if (error || !data) {
+        console.error('Unable to read the public product catalog', error?.code);
+        throw new Error('The product catalog is temporarily unavailable.');
       }
-    }
-    if (slugs) break;
-    const nextSlug = page.at(-1)?.slug;
-    if (!nextSlug || nextSlug === lastSlug) {
-      throw new Error('Unable to advance the product catalog query.');
-    }
-    lastSlug = nextSlug;
-  }
+      if (data.length === 0) break;
 
-  return [...productsBySlug.values()];
+      const page = normalizeCatalogProducts(data as unknown as Record<string, unknown>[]);
+      for (const product of page) {
+        if (product.slug && product.title && product.price_kes > 0) {
+          // The storefront has always keyed saved carts by slug.
+          productsBySlug.set(product.slug, { ...product, id: product.slug });
+        }
+      }
+      if (slugs) break;
+      const nextSlug = page.at(-1)?.slug;
+      if (!nextSlug || nextSlug === lastSlug) {
+        throw new Error('Unable to advance the product catalog query.');
+      }
+      lastSlug = nextSlug;
+    }
+
+    return [...productsBySlug.values()];
+  };
+
+  // Targeted lookups (including checkout validation) always read live prices.
+  return slugs ? load() : withPublicCatalogCache(url, load);
 }
 
 export async function getHomepageProducts(source?: CatalogRuntimeSource) {
