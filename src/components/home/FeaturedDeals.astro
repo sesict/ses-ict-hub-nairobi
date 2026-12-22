@@ -4,10 +4,13 @@ import { getCatalogCategoryKey, getConditionLabel, getProductSpecChips } from '.
 import { getPrimaryImage } from '../../lib/images';
 import { formatKES, getCompareAtPrice } from '../../lib/pricing';
 import { featuredProducts as editorial } from '../../lib/homepageProducts';
+import { isEmergencyCatalogMode } from '../../lib/emergency-mode';
+import { buildWhatsAppLink } from '../../lib/storefront';
 import StoreIcon from './StoreIcon.astro';
 
 interface Props { products: CatalogProduct[]; publicSupabaseUrl?: string | undefined; }
 const { products, publicSupabaseUrl } = Astro.props;
+const emergencyMode = isEmergencyCatalogMode();
 
 const order = Object.keys(editorial);
 const rank = (product: CatalogProduct) => editorial[product.slug] ? order.indexOf(product.slug) : order.length;
@@ -52,11 +55,18 @@ const first = Math.min(2, Math.floor((items.length - 1) / 2));
                   {previous && <del>{formatKES(previous)}</del>}
                   <strong>{formatKES(product.price_kes)}</strong>
                 </div>
+                {emergencyMode ? (
+                  <a class="buy" href={buildWhatsAppLink(`Hi SES ICT HUB, please confirm price and stock for https://sesicthub.co.ke/product/${product.slug}`)}
+                    aria-label={`Ask about ${name} on WhatsApp`}>
+                    <StoreIcon name="chat" size={18} /><span>WhatsApp</span>
+                  </a>
+                ) : (
                 <button type="button" class="buy" data-cart-icon data-add-to-cart data-id={product.id} data-title={product.title}
                   data-slug={product.slug} data-price={product.price_kes} data-image={image}
                   aria-label={`Add ${name} to cart`}>
                   <StoreIcon name="cart" size={18} /><span>Add to Cart</span>
                 </button>
+                )}
               </footer>
             </article>
           );

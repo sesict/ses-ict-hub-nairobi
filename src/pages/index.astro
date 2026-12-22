@@ -12,6 +12,8 @@ import UseCaseCollections from '../components/home/UseCaseCollections.astro';
 import Testimonials from '../components/Testimonials.astro';
 import Newsletter from '../components/Newsletter.astro';
 import { getHomepageProducts } from '../lib/catalog';
+import { isEmergencyCatalogMode } from '../lib/emergency-mode';
+import { collectionProducts, featuredProducts } from '../lib/homepageProducts';
 import { homepageTestimonials } from '../lib/homepageContent';
 import { buildUseCaseCollections, getHomepageCategoryStartingPrices, getInventorySummary, selectHomepageDeals } from '../lib/homepage';
 import { storefrontDetails } from '../lib/storefront';
@@ -19,9 +21,16 @@ import { storefrontDetails } from '../lib/storefront';
 const publicSupabaseUrl = import.meta.env.PUBLIC_SUPABASE_URL;
 Astro.response.headers.set('Cache-Control', 'no-store');
 const catalogProducts = await getHomepageProducts(Astro.locals);
-const featuredDeals = selectHomepageDeals(catalogProducts);
+// Storage is unavailable during the incident. Limit only the photo-led
+// homepage displays to exact matches with locally bundled product photos.
+const emergencyMode = isEmergencyCatalogMode();
+const featuredDeals = emergencyMode
+  ? catalogProducts.filter(product => product.in_stock && Object.hasOwn(featuredProducts, product.slug))
+  : selectHomepageDeals(catalogProducts);
 const categoryStartingPrices = getHomepageCategoryStartingPrices(catalogProducts);
-const collections = buildUseCaseCollections(catalogProducts);
+const collections = buildUseCaseCollections(emergencyMode
+  ? catalogProducts.filter(product => Object.hasOwn(collectionProducts, product.slug))
+  : catalogProducts);
 const inventory = getInventorySummary(catalogProducts);
 const storeStructuredData = {
   '@context': 'https://schema.org',
