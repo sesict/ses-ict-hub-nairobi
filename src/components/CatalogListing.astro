@@ -14,7 +14,7 @@ import {
   parsePositiveNumber
 } from '../lib/productPresentation';
 import type { CatalogProduct } from '../types/catalog';
-import { getAllProducts } from '../lib/products';
+import { getPublishedCatalogProducts } from '../lib/products';
 import type { CatalogCategorySlug } from '../lib/productPresentation';
 
 interface Props {
@@ -95,7 +95,7 @@ function sortCatalogRows(rows: CatalogProduct[], sort = selectedSort) {
   }
 }
 
-const allCatalogRows = getAllProducts();
+const allCatalogRows = await getPublishedCatalogProducts(Astro.locals);
 facetRows = activeCategory
   ? allCatalogRows.filter((product) => matchesStoreCategoryValue(product, activeCategory))
   : allCatalogRows;

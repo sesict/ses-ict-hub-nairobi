@@ -1,13 +1,16 @@
 import { setPublicCacheHeaders } from '../lib/http-cache';
 import { STOREFRONT_CATEGORIES } from '../lib/productPresentation';
-import { getAllProducts } from '../lib/products';
+import { getPublicCatalog } from '../lib/catalog';
+import type { APIRoute } from 'astro';
 import { blogPosts } from '../lib/homepageContent';
 
-export async function GET() {
-    const products = getAllProducts();
+import { sitemapLastmod, xmlEscape } from '../lib/seo';
 
-    const categories = [...STOREFRONT_CATEGORIES.map((category) => category.slug), 'all'];
-    const pages = ['', 'shop', 'cart', 'track', 'contact', 'faq', 'blog'];
+export const GET: APIRoute = async (context) => {
+    const products = await getPublicCatalog(context?.locals);
+
+    const categories = STOREFRONT_CATEGORIES.map((category) => category.slug);
+    const pages = ['', 'shop', 'contact', 'faq', 'blog'];
 
     const baseUrl = 'https://sesicthub.co.ke';
 
@@ -29,15 +32,15 @@ export async function GET() {
   `).join('')}
   ${products.map(prod => `
     <url>
-      <loc>${baseUrl}/product/${prod.slug}</loc>
-      <lastmod>${prod.updated_at ? new Date(prod.updated_at).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]}</lastmod>
+      <loc>${xmlEscape(`${baseUrl}/product/${encodeURIComponent(prod.slug)}`)}</loc>
+      ${sitemapLastmod(prod.updated_at) ? `<lastmod>${sitemapLastmod(prod.updated_at)}</lastmod>` : ''}
       <changefreq>weekly</changefreq>
       <priority>0.6</priority>
     </url>
   `).join('')}
   ${blogPosts.map(post => `
     <url>
-      <loc>${baseUrl}${post.href}</loc>
+      <loc>${xmlEscape(baseUrl + post.href)}</loc>
       <changefreq>monthly</changefreq>
       <priority>0.6</priority>
     </url>

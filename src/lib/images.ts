@@ -1,5 +1,6 @@
 import type { CatalogProduct } from '../types/catalog';
 import { getSiteAssets } from './siteAssets';
+import { isEmergencyCatalogMode } from './emergency-mode';
 
 function normalizeText(value: unknown) {
   return typeof value === 'string' ? value.trim() : '';
@@ -156,6 +157,9 @@ export function getProductGallery(
   product: Pick<CatalogProduct, 'images' | 'image_overrides'> & Partial<Pick<CatalogProduct, 'category'>>,
   options: { publicSupabaseUrl?: string | undefined; fallbackImage?: string | undefined } = {}
 ) {
+  // Storage API is restricted during the incident. Avoid thousands of broken
+  // image requests; use a local placeholder without altering stored image paths.
+  if (isEmergencyCatalogMode()) return ['/product-placeholder.svg'];
   const candidates = getPrioritizedImageCandidates(product)
     .filter((image) => !product.category || imageFolderMatchesProduct(image, product as Pick<CatalogProduct, 'category'>));
   const resolvedImages = candidates

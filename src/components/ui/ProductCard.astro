@@ -5,6 +5,7 @@ import Button from './Button.astro';
 import PriceBlock from './PriceBlock.astro';
 import SpecChips from './SpecChips.astro';
 import { getConditionLabel } from '../../lib/catalog';
+import { isEmergencyCatalogMode } from '../../lib/emergency-mode';
 import { getPrimaryImage } from '../../lib/images';
 import { hasDiscount, getSavingsPercent } from '../../lib/pricing';
 import { buildWhatsAppLink } from '../../lib/storefront';
@@ -88,7 +89,7 @@ const prioritizedBadges = [
 
       <p class={`product-card__stock-detail ${stock.tone}`}>{stock.detail}</p>
 
-      {product.in_stock ? (
+      {product.in_stock && !isEmergencyCatalogMode() ? (
         <Button
           type="button"
           fullWidth

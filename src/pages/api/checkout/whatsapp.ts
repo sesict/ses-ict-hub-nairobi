@@ -1,6 +1,8 @@
 import type { APIRoute } from 'astro';
 import { buildWhatsAppLink } from '../../../lib/storefront';
-import { getAllProducts } from '../../../lib/products';
+import { getPublicCatalog } from '../../../lib/catalog';
+import { isEmergencyCatalogMode } from '../../../lib/emergency-mode';
+import type { SessionLocals } from '../../../lib/app-types';
 import { recordServerEvent } from '../../../lib/server/analytics';
 import { verifyTurnstileToken } from '../../../lib/server/turnstile';
 import { sendWhatsAppOrderNotification } from '../../../lib/server/whatsapp';
@@ -87,7 +89,7 @@ function normalizeCart(cart: unknown): RequestedCartItem[] {
       throw new CheckoutValidationError('Cart contains invalid item data.');
     }
 
-    const id = asTrimmedString(item.id, 64);
+    const id = asTrimmedString(item.id, 180);
     const qty = Number(item.qty);
     const slug = item.slug == null ? null : asTrimmedString(item.slug, 180);
 
@@ -108,15 +110,10 @@ function normalizeCart(cart: unknown): RequestedCartItem[] {
   });
 }
 
-function fetchCatalogProducts(ids: string[]): Map<string, CatalogProduct> {
-  const idSet = new Set(ids);
+async function fetchCatalogProducts(ids: string[], locals: SessionLocals) {
   const map = new Map<string, CatalogProduct>();
-  for (const product of getAllProducts()) {
+  for (const product of await getPublicCatalog(locals, ids)) {
     const id = typeof product.id === 'string' ? product.id : product.slug;
-    if (!idSet.has(id)) {
-      continue;
-    }
-
     const title = typeof product.title === 'string' ? product.title.trim().slice(0, MAX_TITLE_LENGTH) : '';
     const slug = typeof product.slug === 'string' && product.slug.trim() ? product.slug.trim() : null;
     const price = Number(product.price_kes);
@@ -179,6 +176,9 @@ function getSessionUser(locals: unknown) {
 }
 
 export const POST: APIRoute = async ({ request, locals }) => {
+  if (isEmergencyCatalogMode()) {
+    return errorResponse(503, 'CHECKOUT_TEMPORARILY_UNAVAILABLE', 'Please contact SES ICT HUB on WhatsApp to confirm prices and place your order.');
+  }
   try {
     const payloadBytes = Number(request.headers.get('content-length') || 0);
     if (Number.isFinite(payloadBytes) && payloadBytes > MAX_PAYLOAD_BYTES) {
@@ -249,7 +249,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     }
 
     const uniqueIds = Array.from(new Set(requestedCart.map((item) => item.id)));
-    const catalogById = fetchCatalogProducts(uniqueIds);
+    const catalogById = await fetchCatalogProducts(uniqueIds, locals);
 
     const cart: CartItem[] = [];
     for (const item of requestedCart) {

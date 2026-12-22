@@ -4,20 +4,28 @@ import ProductCard from '../../components/ProductCard.astro';
 import ProductDetailsAccordion from '../../components/product/ProductDetailsAccordion.astro';
 import SearchBar from '../../components/SearchBar.astro';
 import StickyATC from '../../components/StickyATC.astro';
-import { setPublicCacheHeaders } from '../../lib/http-cache';
-import { getProductBySlug, getRelatedProducts } from '../../lib/products';
+import { getPublishedCatalogProducts } from '../../lib/products';
 import { getSiteAssets } from '../../lib/siteAssets';
 import { sanitizeProductDescription } from '../../lib/sanitize';
 import { getProductPresentation, getWarrantyLabel, normalizeText } from '../../lib/productPresentation';
+import { getProductSeo } from '../../lib/seo';
+import { isEmergencyCatalogMode } from '../../lib/emergency-mode';
 import { buildProductJsonLd } from '../../lib/structuredData';
 import { buildWhatsAppLink } from '../../lib/storefront';
 import type { CatalogProduct } from '../../types/catalog';
 
 export const prerender = false;
 const { slug } = Astro.params;
-setPublicCacheHeaders(Astro.response.headers, Astro.request);
-let product: CatalogProduct | null = getProductBySlug(slug);
-let related: CatalogProduct[] = product ? getRelatedProducts(product, 4) : [];
+const emergencyMode = isEmergencyCatalogMode();
+Astro.response.headers.set('Cache-Control', 'no-store');
+const publishedProducts = await getPublishedCatalogProducts(Astro.locals);
+let product: CatalogProduct | null = publishedProducts.find((entry) => entry.slug === slug) || null;
+let related: CatalogProduct[] = product
+  ? publishedProducts.filter((entry) => entry.slug !== product?.slug && (
+      (entry.brand && product?.brand && entry.brand.toLowerCase() === product.brand.toLowerCase()) ||
+      entry.category.toLowerCase() === product?.category.toLowerCase()
+    )).slice(0, 4)
+  : [];
 
 if (!product) {
   return Astro.redirect('/404');
@@ -35,12 +43,7 @@ const productWhatsappHref = buildWhatsAppLink(
   `Hi SES ICT HUB, I'm interested in: ${presentation.rawTitle} — https://sesicthub.co.ke/product/${product.slug}`
 );
 const safeDescriptionHtml = sanitizeProductDescription(product.description || '');
-const productSeoTitle = normalizeText(product.seo_title) || normalizeText(product.title) || 'Product';
-const plainMetaDescription = String(product.meta_description || product.short_specs || product.description || '')
-  .replace(/<[^>]*>/g, ' ')
-  .replace(/\s+/g, ' ')
-  .trim()
-  .slice(0, 300);
+const { title: productSeoTitle, description: plainMetaDescription } = getProductSeo(product);
 const siteBase = String(Astro.site || 'https://sesicthub.co.ke').replace(/\/$/, '');
 const canonicalPath = `/product/${product.slug}`;
 const productUrl = `${siteBase}${canonicalPath}`;
@@ -206,7 +209,7 @@ const productStructuredData = buildProductJsonLd(product, {
           )}
 
           <div class="cta-stack">
-            {presentation.stock.isInStock ? (
+            {!emergencyMode && (presentation.stock.isInStock ? (
               <button
                 class="pill-button primary add-to-cart-btn cta-button"
                 data-add-to-cart
@@ -223,7 +226,7 @@ const productStructuredData = buildProductJsonLd(product, {
               <button class="pill-button primary cta-button" disabled aria-disabled="true">
                 Out of Stock
               </button>
-            )}
+            ))}
             <a
               href={productWhatsappHref}
               class="pill-button whatsapp-button cta-button"
@@ -297,9 +300,9 @@ const productStructuredData = buildProductJsonLd(product, {
     </div>
   </div>
 
-  <StickyATC product={product} />
+  {!emergencyMode && <StickyATC product={product} />}
   <script type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbData)} />
-  <script type="application/ld+json" is:inline set:html={JSON.stringify(productStructuredData)} />
+  {!emergencyMode && <script type="application/ld+json" is:inline set:html={JSON.stringify(productStructuredData)} />}
 
   <script>
     const mainImage = document.getElementById('main-product-image');

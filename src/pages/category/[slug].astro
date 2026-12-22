@@ -1,8 +1,9 @@
 ---
 import CatalogListing from '../../components/CatalogListing.astro';
-import { setPublicCacheHeaders } from '../../lib/http-cache';
 import Layout from '../../layouts/Layout.astro';
 import { getStoreCategoryBySlug } from '../../lib/productPresentation';
+
+import { getListingSeo } from '../../lib/seo';
 
 export const prerender = false;
 
@@ -13,18 +14,15 @@ if (slug !== 'all' && !category) {
   return Astro.redirect('/404');
 }
 
-const canonical = slug === 'all'
-  ? Astro.url.searchParams.toString() ? '/category/all' : '/shop'
-  : `/category/${slug}`;
-
-const title = slug === 'all' ? 'Shop Electronics' : category?.label || 'Shop';
+const { canonical, noindex } = getListingSeo(slug === 'all' ? '/shop' : `/category/${slug}`, Astro.url.searchParams);
+const title = slug === 'all' ? 'Shop Electronics' : category ? `${category.label} for Sale in Kenya` : 'Shop';
 const description = slug === 'all'
   ? 'Browse the main shop page to see everything we have available right now.'
-  : `${category?.label} at SES ICT HUB with current prices, useful filters, and honest stock updates.`;
+  : `${category?.label} for sale at SES ICT HUB in Nairobi, Kenya. Browse models, prices, specifications and availability.`;
 
-setPublicCacheHeaders(Astro.response.headers, Astro.request);
+Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 
-<Layout title={title} description={description} canonical={canonical}>
+<Layout title={title} description={description} canonical={canonical} noindex={noindex || slug === 'all'}>
   <CatalogListing mode={slug === 'all' ? 'shop' : 'category'} categorySlug={slug === 'all' ? 'all' : category!.slug} />
 </Layout>

@@ -8,6 +8,8 @@ import {
   parsePositiveNumber
 } from './productPresentation';
 import { filterVisibleCatalogProducts, normalizeCatalogProducts, type CatalogSearchFilters } from './catalog';
+import type { SessionLocals } from './app-types';
+import { getPublicCatalog } from './catalog';
 
 type RawJsonProduct = Record<string, unknown>;
 
@@ -181,6 +183,19 @@ export function rawToCatalogRow(row: RawJsonProduct, index = 0): Record<string, 
 const products = filterVisibleCatalogProducts(
   normalizeCatalogProducts(rawProducts.map(rawToCatalogRow))
 );
+
+type CatalogSource = SessionLocals | { locals?: SessionLocals | null } | null | undefined;
+
+export async function getPublishedCatalogProducts(source?: CatalogSource) {
+  return getPublicCatalog(source);
+}
+
+export async function getPublishedProductBySlug(source: CatalogSource | undefined, slug: unknown) {
+  const normalizedSlug = normalizeText(slug);
+  if (!normalizedSlug) return null;
+  const published = await getPublishedCatalogProducts(source);
+  return published.find((product) => product.slug === normalizedSlug) || null;
+}
 
 function matchesQuery(product: CatalogProduct, query: string) {
   const terms = normalizeText(query).toLowerCase().split(/\s+/).filter(Boolean);
