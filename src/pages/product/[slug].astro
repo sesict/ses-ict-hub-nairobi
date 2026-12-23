@@ -1,8 +1,9 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import ProductCard from '../../components/ProductCard.astro';
+import ProductCard from '../../components/ui/ProductCard.astro';
+import StoreIcon from '../../components/home/StoreIcon.astro';
+import '../../styles/merchandise.css';
 import ProductDetailsAccordion from '../../components/product/ProductDetailsAccordion.astro';
-import SearchBar from '../../components/SearchBar.astro';
 import StickyATC from '../../components/StickyATC.astro';
 import { getPublishedCatalogProducts } from '../../lib/products';
 import { getSiteAssets } from '../../lib/siteAssets';
@@ -22,7 +23,6 @@ const publishedProducts = await getPublishedCatalogProducts(Astro.locals);
 let product: CatalogProduct | null = publishedProducts.find((entry) => entry.slug === slug) || null;
 let related: CatalogProduct[] = product
   ? publishedProducts.filter((entry) => entry.slug !== product?.slug && (
-      (entry.brand && product?.brand && entry.brand.toLowerCase() === product.brand.toLowerCase()) ||
       entry.category.toLowerCase() === product?.category.toLowerCase()
     )).slice(0, 4)
   : [];
@@ -48,35 +48,6 @@ const siteBase = String(Astro.site || 'https://sesicthub.co.ke').replace(/\/$/, 
 const canonicalPath = `/product/${product.slug}`;
 const productUrl = `${siteBase}${canonicalPath}`;
 const warrantyLongLabel = getWarrantyLabel(product.warranty_months, 'long');
-const reassuranceCards = [
-  {
-    title: 'Delivery and pickup',
-    body: '2-hour Nairobi delivery where available, plus in-store pickup from Moi Avenue.',
-    icon: siteAssets.trustIcons.delivery.src
-  },
-  {
-    title: 'Payment options',
-    body: 'M-PESA and pay-on-delivery options are available for many local orders.',
-    icon: siteAssets.trustIcons.payments.src
-  },
-  {
-    title: 'See it before you buy',
-    body: 'Message us on WhatsApp if you want to see it before you buy, or visit the shop.',
-    icon: siteAssets.trustIcons.security.src
-  }
-];
-const trustChips = [
-  warrantyLongLabel ? { label: warrantyLongLabel } : null,
-  presentation.condition.label ? { label: presentation.condition.label } : null,
-  presentation.grade ? { label: presentation.grade.label } : null,
-  presentation.chargerIncluded ? { label: 'Charger included' } : null,
-  { label: 'Store pickup available' }
-].filter(Boolean) as Array<{ label: string }>;
-const buyingHighlights = [
-  warrantyLongLabel ? { title: warrantyLongLabel, body: 'We will confirm the warranty with you before you buy.' } : null,
-  { title: '7-day defect return window', body: 'Applies to undisclosed functional defects, as outlined in the FAQ.' },
-  { title: 'Nairobi CBD delivery from KSh 200', body: 'We will confirm delivery cost with you before you buy.' }
-].filter(Boolean) as Array<{ title: string; body: string }>;
 const productFaqItems = [
   {
     question: 'Can I inspect the item before paying?',
@@ -173,11 +144,12 @@ const productStructuredData = buildProductJsonLd(product, {
         <section class="buy-panel">
           <div class="title-block">
             <div class="badge-row">
-              {presentation.condition.label && <span class={`meta-badge ${presentation.condition.tone}`}>{presentation.condition.label}</span>}
+              <span class={`stock-line ${presentation.stock.tone}`}><span class="stock-dot"></span>{presentation.stock.isLowStock ? presentation.stock.detail : presentation.stock.badge}</span>
+              {presentation.condition.label && <span class={`meta-badge ${presentation.condition.tone}`}>{product.condition === 'refurbished' ? 'Refurbished' : presentation.condition.label}</span>}
               {presentation.grade && <span class="meta-badge grade">{presentation.grade.label}</span>}
             </div>
-            <h1>{presentation.rawTitle}</h1>
-            {normalizeText(product.short_specs) && <p class="short-specs">{product.short_specs}</p>}
+            <h1>{presentation.displayTitle}</h1>
+            {!presentation.summarySpecs.length && normalizeText(product.short_specs) && normalizeText(product.short_specs) !== presentation.displayTitle && <p class="short-specs">{product.short_specs}</p>}
           </div>
 
           <div class="price-card">
@@ -191,14 +163,10 @@ const productStructuredData = buildProductJsonLd(product, {
                 {presentation.pricing.percent > 0 && ` (${presentation.pricing.percent}%)`}
               </p>
             )}
-            <p class={`stock-line ${presentation.stock.tone}`}>
-              <span class="stock-dot"></span>
-              {presentation.stock.detail}
-            </p>
           </div>
 
           {presentation.summarySpecs.length > 0 && (
-            <div class="summary-specs" aria-label="Key specs summary">
+            <div class:list={["summary-specs", {trio: presentation.summarySpecs.length === 3}]} aria-label="Key specs summary">
               {presentation.summarySpecs.map((spec) => (
                 <div class="summary-spec">
                   <span>{spec.label}</span>
@@ -208,7 +176,8 @@ const productStructuredData = buildProductJsonLd(product, {
             </div>
           )}
 
-          <div class="cta-stack">
+          <div class:list={["cta-stack", {"mobile-order": emergencyMode}]}>
+            {emergencyMode && <strong class="order-price">{presentation.pricing.priceText}</strong>}
             {!emergencyMode && (presentation.stock.isInStock ? (
               <button
                 class="pill-button primary add-to-cart-btn cta-button"
@@ -233,49 +202,24 @@ const productStructuredData = buildProductJsonLd(product, {
               target="_blank"
               rel="noreferrer"
             >
-              Ask on WhatsApp
+              <StoreIcon name="chat" size={21} />
+              {emergencyMode && presentation.stock.isInStock ? 'Order on WhatsApp' : 'Ask on WhatsApp'}
             </a>
           </div>
 
-          <section class="policy-grid" aria-label="Store policies">
-            {buyingHighlights.map((item) => (
-              <article class="policy-card">
-                <strong>{item.title}</strong>
-                <p>{item.body}</p>
-              </article>
-            ))}
-          </section>
-
-          <div class="trust-chip-row" aria-label="Trust information">
-            {trustChips.map((chip) => <span class="trust-chip">{chip.label}</span>)}
-          </div>
-
-          <section class="reassurance-grid" aria-label="Delivery, pickup, and payment reassurance">
-            {reassuranceCards.map((card) => (
-              <article class="reassurance-card">
-                <img src={card.icon} alt={card.title} loading="lazy" class="reassurance-icon" />
-                <div>
-                  <h3>{card.title}</h3>
-                  <p>{card.body}</p>
-                </div>
-              </article>
-            ))}
-          </section>
+          {emergencyMode && <p class="confirm">Confirm price and availability with our team before paying.</p>}
+          <ul class="policies" role="list">
+            {warrantyLongLabel && <li><StoreIcon name="shield" />{warrantyLongLabel}</li>}
+            {presentation.chargerIncluded && <li><StoreIcon name="box" />Charger included</li>}
+            <li><StoreIcon name="truck" />Nairobi CBD delivery from KSh 200</li>
+            <li><StoreIcon name="pin" />Inspect and collect on Moi Avenue, Nairobi</li>
+            <li><StoreIcon name="refresh" />7-day returns for undisclosed functional defects</li>
+          </ul>
         </section>
       </div>
 
-      <section class="product-search-card" aria-label="Search the catalog">
-        <div>
-          <p class="eyebrow">Need another option?</p>
-          <h2>Search the shop without leaving this page.</h2>
-          <p class="product-search-copy">Search for another product or brand, or message us on WhatsApp if you want help comparing.</p>
-        </div>
-        <SearchBar variant="inline" placeholder="Search products or brands..." />
-      </section>
-
       <div class="product-detail-accordion-shell">
         <ProductDetailsAccordion
-          highlights={presentation.summarySpecs}
           specifications={presentation.specRows}
           descriptionHtml={safeDescriptionHtml}
           warranty={warrantyLongLabel}
@@ -287,13 +231,12 @@ const productStructuredData = buildProductJsonLd(product, {
         <section class="related-section">
           <div class="section-head">
             <div>
-              <p class="eyebrow">Related products</p>
-              <h2>More from this category</h2>
+              <h2>Similar products</h2>
             </div>
             <a href={presentation.categoryPath} class="text-link">View {presentation.categoryLabel}</a>
           </div>
           <div class="product-grid">
-            {related.map((item) => <ProductCard product={item} />)}
+            {related.map((item) => <ProductCard product={item} compact />)}
           </div>
         </section>
       )}
@@ -332,436 +275,74 @@ const productStructuredData = buildProductJsonLd(product, {
 </Layout>
 
 <style>
-  .product-page {
-    padding: 1.4rem 0 7rem;
-  }
-
-  .breadcrumbs {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.55rem;
-    margin-bottom: 1.25rem;
-    font-size: 0.875rem;
-    color: var(--text-muted);
-  }
-
-  .product-layout {
-    display: grid;
-    gap: 1.4rem;
-  }
-
-  .product-search-card {
-    display: grid;
-    gap: 1rem;
-    margin: 1.4rem 0;
-    padding: 1.1rem;
-    border: 1px solid var(--border);
-    border-radius: 1.5rem;
-    background: var(--white);
-    box-shadow: 0 18px 44px rgb(15 23 42 / 0.06);
-  }
-
-  .gallery-panel,
-  .buy-panel,
-  .related-section {
-    border: 1px solid var(--border);
-    border-radius: 1.5rem;
-    background: var(--white);
-    box-shadow: 0 18px 44px rgb(15 23 42 / 0.06);
-  }
-
-  .gallery-panel,
-  .buy-panel {
-    padding: 1.1rem;
-  }
-
-  .main-image-shell {
-    display: grid;
-    place-items: center;
-    aspect-ratio: 1 / 1;
-    padding: 1rem;
-    border-radius: 1.2rem;
-    background:
-      radial-gradient(circle at top, rgb(219 234 254 / 0.72), transparent 42%),
-      linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
-    border: 1px solid rgb(226 232 240 / 0.9);
-  }
-
-  .main-image {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  .main-image-shell.no-image {
-    place-items: center;
-  }
-
-  .main-image-empty-copy {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.95rem;
-    font-weight: 700;
-    text-align: center;
-  }
-
-  .thumbnail-row {
-    display: flex;
-    gap: 0.75rem;
-    margin-top: 0.95rem;
-    overflow-x: auto;
-    padding-bottom: 0.2rem;
-  }
-
-  .thumbnail-button {
-    width: 4.5rem;
-    height: 4.5rem;
-    flex-shrink: 0;
-    padding: 0.35rem;
-    border-radius: 1rem;
-    border: 1px solid var(--border);
-    background: #f8fafc;
-  }
-
-  .thumbnail-button.active {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 2px rgb(29 78 216 / 0.12);
-  }
-
-  .thumbnail-button img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-
-  .buy-panel {
-    display: grid;
-    gap: 1rem;
-  }
-
-  .badge-row,
-  .trust-chip-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.55rem;
-  }
-
-  .meta-badge,
-  .trust-chip {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 2rem;
-    padding: 0.45rem 0.75rem;
-    border-radius: 999px;
-    font-size: 0.78rem;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-  }
-
-  .meta-badge {
-    border: 1px solid rgb(203 213 225 / 0.9);
-    background: rgb(241 245 249 / 0.95);
-    color: #334155;
-  }
-
-  .meta-badge.new {
-    border-color: rgb(147 197 253 / 0.72);
-    background: rgb(219 234 254 / 0.9);
-    color: #1d4ed8;
-  }
-
-  .meta-badge.refurbished {
-    border-color: rgb(253 186 116 / 0.72);
-    background: rgb(255 247 237 / 0.96);
-    color: #c2410c;
-  }
-
-  .meta-badge.grade,
-  .trust-chip {
-    border: 1px solid rgb(29 78 216 / 0.15);
-    background: rgb(239 246 255);
-    color: var(--primary);
-  }
-
-  .title-block h1,
-  .section-head h2 {
-    margin: 0;
-  }
-
-  .title-block h1 {
-    font-size: clamp(1.9rem, 4vw, 2.8rem);
-    line-height: 1.08;
-    margin-top: 0.4rem;
-  }
-
-  .short-specs,
-  .summary-copy {
-    margin: 0;
-    color: var(--text-muted);
-    line-height: 1.7;
-  }
-
-  .product-search-copy {
-    margin: 0.45rem 0 0;
-    color: var(--text-muted);
-    line-height: 1.65;
-  }
-
-  .price-card {
-    padding: 1rem;
-    border-radius: 1.2rem;
-    border: 1px solid rgb(226 232 240 / 0.92);
-    background: linear-gradient(180deg, rgb(248 250 252 / 0.96), rgb(255 255 255 / 0.98));
-  }
-
-  .price-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.7rem;
-  }
-
-  .current-price {
-    font-size: clamp(1.8rem, 4vw, 2.5rem);
-    font-weight: 900;
-    color: var(--primary);
-  }
-
-  .compare-price {
-    font-size: 1rem;
-    color: var(--text-muted);
-    text-decoration: line-through;
-  }
-
-  .savings-line,
-  .stock-line {
-    margin: 0.45rem 0 0;
-    font-weight: 700;
-  }
-
-  .savings-line {
-    color: var(--accent-hover);
-  }
-
-  .stock-line {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-  }
-
-  .stock-line.in {
-    color: #166534;
-  }
-
-  .stock-line.low {
-    color: #854d0e;
-  }
-
-  .stock-line.out {
-    color: #991b1b;
-  }
-
-  .stock-dot {
-    width: 0.55rem;
-    height: 0.55rem;
-    border-radius: 999px;
-    background: currentColor;
-  }
-
-  .summary-specs {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.75rem;
-  }
-
-  .summary-spec {
-    padding: 0.85rem;
-    border-radius: 1rem;
-    border: 1px solid rgb(226 232 240 / 0.92);
-    background: #f8fafc;
-  }
-
-  .summary-spec span {
-    display: block;
-    font-size: 0.74rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    margin-bottom: 0.2rem;
-  }
-
-  .summary-spec strong {
-    font-size: 0.95rem;
-    line-height: 1.35;
-  }
-
-  .cta-stack {
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  .policy-grid {
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  .policy-card {
-    padding: 0.95rem 1rem;
-    border-radius: 1rem;
-    border: 1px solid rgb(226 232 240 / 0.92);
-    background: #f8fafc;
-  }
-
-  .policy-card strong,
-  .policy-card p {
-    margin: 0;
-  }
-
-  .policy-card strong {
-    display: block;
-    font-size: 0.94rem;
-    line-height: 1.35;
-    color: #0f172a;
-  }
-
-  .policy-card p {
-    margin-top: 0.35rem;
-    color: var(--text-muted);
-    line-height: 1.55;
-  }
-
-  .cta-button {
-    width: 100%;
-    min-height: 3.2rem;
-    justify-content: center;
-  }
-
-  .whatsapp-button {
-    background: #25d366;
-    color: var(--white);
-  }
-
-  .reassurance-grid {
-    display: grid;
-    gap: 0.85rem;
-  }
-
-  .reassurance-card {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.85rem;
-    padding: 0.9rem;
-    border-radius: 1rem;
-    border: 1px solid rgb(226 232 240 / 0.92);
-    background: #f8fafc;
-  }
-
-  .reassurance-icon {
-    width: 2.2rem;
-    height: 2.2rem;
-    object-fit: contain;
-  }
-
-  .reassurance-card h3,
-  .reassurance-card p {
-    margin: 0;
-  }
-
-  .reassurance-card h3 {
-    font-size: 1rem;
-    margin-bottom: 0.2rem;
-  }
-
-  .reassurance-card p {
-    color: var(--text-muted);
-    line-height: 1.55;
-  }
-
-  .product-detail-accordion-shell,
-  .related-section {
-    margin-top: 1.4rem;
-  }
-
-  .related-section {
-    padding: 1.2rem;
-  }
-
-  .section-head {
-    margin-bottom: 1rem;
-  }
-
-  .eyebrow {
-    margin: 0 0 0.6rem;
-    font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--text-muted);
-    font-weight: 800;
-  }
-
-  .related-section .section-head {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1rem;
-  }
-
-  .text-link {
-    color: var(--primary);
-    font-weight: 700;
-  }
-
-  .product-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(0.85rem, 2vw, 1.25rem);
-  }
-
-  @media (min-width: 900px) {
-    .product-search-card {
-      grid-template-columns: minmax(0, 1fr) minmax(320px, 34rem);
-      align-items: center;
+  .product-page { background:white; padding: 18px 0 72px; }
+  .container { width:min(100%,1320px); padding-inline:clamp(16px,4vw,52px); }
+  .breadcrumbs { display:flex; gap:10px; color:#526073; font-size:13px; margin-bottom:18px; white-space:nowrap; }
+  .breadcrumbs span:last-child { overflow:hidden; text-overflow:ellipsis; }
+  .breadcrumbs a:hover,.text-link { color:var(--primary); }
+  .product-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:24px; }
+  .main-image-shell { background:#f5f6f8; border-radius:20px; display:grid; place-items:center; aspect-ratio:1; padding:7%; }
+  .main-image { aspect-ratio:1; width:100%; height:100%; object-fit:contain; mix-blend-mode:multiply; min-height:0; }
+  .thumbnail-row { display:flex; gap:10px; overflow-x:auto; padding:12px 3px; }
+  .thumbnail-button { flex:0 0 70px; padding:5px; border:1px solid var(--border); border-radius:12px; }
+  .thumbnail-button.active { border-color:var(--primary); }
+  .thumbnail-button img { width:100%; aspect-ratio:1; object-fit:contain; }
+  .badge-row,.price-row,.price-card,.stock-line,.cta-stack,.policies li,.section-head { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .badge-row { font-size:13px; font-weight:700; }
+  .meta-badge { background:#edf3ff; color:#154691; padding:4px 10px; border-radius:6px; }
+  .meta-badge.refurbished { background:#fcf2e3; color:#885018; }
+  .stock-line { gap:6px; color:#12734b; margin-right:6px; }
+  .stock-dot { width:8px; height:8px; border-radius:50%; background:currentColor; }
+  .stock-line.out { color:#a32121; }
+  .stock-line.low { color:#94500c; }
+  h1 { margin:14px 0; font-size:clamp(27px,2.6vw,40px); letter-spacing:-.045em; line-height:1.14; overflow-wrap:anywhere; }
+  .short-specs,.compare-price,.confirm,.summary-spec span { color:#586575; }
+  .price-card { margin:18px 0; }
+  .current-price { font-size:clamp(26px,2.25vw,34px); font-weight:800; letter-spacing:-.045em; line-height:1.2; }
+  .compare-price { text-decoration:line-through; }
+  .savings-line { font-size:13px; font-weight:700; color:#116644; background:#e7f7ee; border-radius:6px; padding:4px 9px; }
+  .summary-specs { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; border-block:1px solid #e4e7ec; padding:17px 0; }
+  .summary-specs.trio { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .summary-spec { display:grid; font-size:15px; overflow-wrap:anywhere; }
+  .summary-spec span { font-size:12px; }
+  .cta-stack { margin-top:22px; }
+  .cta-button { flex:1 1 180px; border-radius:12px; min-height:54px; gap:10px; font-size:16px; }
+  .whatsapp-button { background:#08774f; color:white; border:0; }
+  .whatsapp-button:hover { background:#055d3d; }
+  .confirm { font-size:13px; text-align:center; margin-top:8px; }
+  .policies { display:grid; gap:12px; margin-top:24px; font-size:14px; color:#344052; }
+  .policies li { flex-wrap:nowrap; gap:12px; }
+  .policies :global(svg) { flex:none; color:#194a9c; }
+  .product-detail-accordion-shell,.related-section { margin-top:clamp(32px,5vw,68px); }
+  .product-detail-accordion-shell :global(.product-details-accordion) { box-shadow:none; border-radius:14px; }
+  .section-head { justify-content:space-between; margin-bottom:22px; }
+  h2 { font:500 clamp(30px,3vw,44px)/1.1 Georgia,serif; letter-spacing:-.04em; }
+  .text-link { font-weight:700; font-size:14px; }
+  .product-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px 12px; }
+  .order-price { display:none; }
+  @media(max-width: 700px) {
+    .mobile-order {
+      position:fixed; bottom:0; inset-inline:0; z-index:86; background:white;
+      border-top:1px solid var(--border); padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+      box-shadow:0 -6px 20px #15253d0a; flex-wrap:nowrap;
     }
-
-    .product-layout {
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-    }
-
-    .product-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
+    .mobile-order .cta-button { font-size:14px; min-height:48px; padding:8px; gap:6px; }
+    .order-price { display:block; letter-spacing:-.04em; font-size:clamp(14px,4.4vw,19px); }
+    :global(body:has(.mobile-order) .floating-chat) { display:none; }
+    :global(body:has(.mobile-order)) { padding-bottom:calc(72px + env(safe-area-inset-bottom)); }
+    .product-layout { gap:16px; }
+    .confirm { text-align:left; margin-top:14px; }
+    .price-card { margin:12px 0; }
   }
-
-  @media (max-width: 639px) {
-    .product-search-card {
-      padding: 0.95rem;
-      gap: 0.8rem;
-    }
-
-    .product-search-card > :last-child {
-      order: -1;
-    }
-
-    .product-search-card h2 {
-      font-size: 1.15rem;
-      line-height: 1.25;
-    }
-
-    .product-search-copy {
-      font-size: 0.95rem;
-      line-height: 1.55;
-    }
-
-    .summary-specs {
-      grid-template-columns: 1fr;
-    }
-
-    .product-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  @media(max-width:600px) {
+    .breadcrumbs span:last-child,.breadcrumbs span:nth-last-child(2) { display:none; }
+    .main-image-shell { width:100%; aspect-ratio:1.25; margin:auto; padding:4%; grid-template-rows:minmax(0,1fr); }
   }
-
+  @media(min-width:800px) {
+    .product-layout { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(36px,5vw,78px); align-items:start; }
+    .gallery-panel { position:sticky; top:24px; }
+    .product-page { padding-top:26px; }
+    .breadcrumbs { margin-bottom:28px; }
+    .product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:22px; }
+  }
 </style>

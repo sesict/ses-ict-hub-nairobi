@@ -1,0 +1,57 @@
+/* Shared shop and related-product tiles. */
+.product-grid .product-card.merch {
+  min-width: 0;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  background: white;
+}
+.product-grid .merch.product-card .product-card__media {
+  border-radius: 14px;
+  background: #f5f6f8;
+  padding: 15% 7% 5%;
+}
+.product-grid .merch.product-card .product-card__media img { mix-blend-mode: multiply; min-height: 0; }
+.product-grid .merch.product-card .product-card__body { padding: 12px 1px 3px; gap: 10px; }
+.product-grid .merch.product-card .product-card__copy,
+.product-grid .merch.product-card .product-card__footer { gap: 6px; min-width: 0; }
+.product-grid .merch.product-card .product-card__title { font-size: clamp(14px,1.15vw,17px); letter-spacing: -.025em; overflow-wrap:anywhere; }
+.product-grid .merch.product-card .product-card__category { font-size: 10px; line-height:1.3; }
+.product-grid .merch.product-card .product-card__badges { justify-content: space-between; gap: 3px; inset: 8px 7px auto; }
+.product-grid .merch.product-card .ui-badge { font-size: 10px; min-height: 20px; padding: 2px 6px; letter-spacing: 0; border-radius: 5px; }
+.product-grid .merch.product-card .ui-badge.success { color: white; background: #163464; }
+.product-grid .merch.product-card .ui-badge.primary { background:white; color:#233c60; }
+.product-grid .merch.product-card .product-card__stock-detail,
+.product-grid .merch.product-card .product-card__meta .ui-badge { display:none; }
+.product-grid .merch.product-card .product-card__stock { background:none; font-size:11px; padding:0; min-height:0; }
+.product-grid .merch.product-card .product-card__stock-dot { width:6px; height:6px; }
+.product-grid .merch.product-card .spec-chips { gap: 3px 7px; }
+.product-grid .merch.product-card .product-card__copy .spec-chips li { padding:0; background:none; border:0; color:#526073; min-height:0; font-size:12px; }
+.product-grid .merch.product-card .price-block { pointer-events:none; }
+.product-grid .merch.product-card .price-row { gap: 0 8px; line-height:1.3; }
+.product-grid .merch.product-card .price-row strong { font-size:clamp(16px,1.45vw,21px); letter-spacing:-.04em; }
+.product-grid .merch.product-card .price-row span { font-size:12px; font-weight:500; }
+.product-grid .merch.product-card .ui-button { min-height:44px; font-size:14px; border-radius:10px; padding:8px 4px; margin-top:4px; box-shadow:none; }
+.product-grid .merch.product-card .ui-button.whatsapp { background:#eef8f3; color:#086744; border:1px solid #cbeadd; }
+.product-grid .merch.product-card .ui-button.whatsapp:hover { background:#086744; color:white; }
+@media(min-width:680px) {
+  .product-grid .merch.product-card .ui-badge { font-size:11px; padding: 3px 8px; }
+  .product-grid .merch.product-card .product-card__badges { inset: 12px 12px auto; }
+  .product-grid .merch.product-card .product-card__meta .ui-badge { display:inline-flex; background:none; color:#526073; padding:0; }
+  .product-grid .merch.product-card .product-card__meta { justify-content:space-between; }
+}
+
+body:has(.catalog-shell, .product-page) .floating-chat strong { display:none; }
+body:has(.catalog-shell, .product-page) .floating-chat .chat-button { padding: 10px; width:46px; height:46px; }
+body:has(.catalog-shell, .product-page) .floating-chat { right:10px; bottom:14px; }
+@media(max-width: 600px) {
+  .product-grid .merch.product-card .product-card__title { -webkit-line-clamp:3; }
+  .product-grid .merch.product-card .product-card__category { font-size:9px; }
+  .product-grid .merch.product-card .price-row { display:grid; }
+  .product-grid .merch.product-card .product-card__badges { inset:6px 5px auto; }
+  .product-grid .merch.product-card .product-card__badges .ui-badge { font-size:9px; padding:2px 4px; }
+}
+/* Each tile already links directly to WhatsApp in snapshot mode. */
+@media(max-width:700px) {
+  body.emergency-catalog:has(.catalog-shell .merch) .floating-chat { display:none; }
+}

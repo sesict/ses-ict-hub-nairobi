@@ -1,5 +1,6 @@
 ---
 import type { CatalogProduct } from '../../types/catalog';
+import StoreIcon from '../home/StoreIcon.astro';
 import Badge from './Badge.astro';
 import Button from './Button.astro';
 import PriceBlock from './PriceBlock.astro';
@@ -11,14 +12,15 @@ import { hasDiscount, getSavingsPercent } from '../../lib/pricing';
 import { buildWhatsAppLink } from '../../lib/storefront';
 import { getRuntimeEnv } from '../../lib/runtime';
 import { buildImageOnError, getSiteAssets } from '../../lib/siteAssets';
-import { getWarrantyLabel, getCategoryLabel, getStockMeta } from '../../lib/productPresentation';
+import { stripMarketingWordsFromTitle, getWarrantyLabel, getCategoryLabel, getStockMeta } from '../../lib/productPresentation';
 
 interface Props {
   product: CatalogProduct;
+  compact?: boolean;
   publicSupabaseUrl?: string | undefined;
 }
 
-const { product, publicSupabaseUrl: providedPublicSupabaseUrl } = Astro.props as Props;
+const { product, compact = false, publicSupabaseUrl: providedPublicSupabaseUrl } = Astro.props as Props;
 const runtimeEnv = getRuntimeEnv(Astro.locals);
 const publicSupabaseUrl = providedPublicSupabaseUrl;
 const siteAssets = getSiteAssets(publicSupabaseUrl);
@@ -41,15 +43,24 @@ const discounted = hasDiscount(product);
 const whatsappHref = buildWhatsAppLink(
   `Hi SES ICT HUB, I need help with ${product.title} - https://sesicthub.co.ke${productHref}`
 );
-const conditionBadge = conditionLabel === 'Brand New' ? 'New' : conditionLabel;
+// Some imported desktop names repeat the model and include bare numbers.
+// Keep only the identifiable model and generation, leaving the source SKU intact.
+const title = compact ? stripMarketingWordsFromTitle(product.title) : product.title;
+const desktop = compact && product.category.toLowerCase() === 'desktops';
+const model = desktop ? title.match(/^(.+?)\s*-\s*(\d{1,2}(?:st|nd|rd|th))\s+gen\b/i) : null;
+const cardTitle = model?.[1]
+  ? model[1].replace(/^Dell 500 DELL /i, 'Dell ').replace(/^Dell DELL /i, 'Dell ').replace(/\bOptiplex\b/i, 'OptiPlex')
+  : title;
+const generation = model?.[2] ? model[2].toLowerCase() + ' Gen' : '';
+const conditionBadge = compact && product.condition === 'refurbished' ? 'Refurbished' : conditionLabel === 'Brand New' ? 'New' : conditionLabel;
 const prioritizedBadges = [
   discounted && savingsPercent > 0 ? { label: `Sale ${savingsPercent}%`, tone: 'success' as const } : null,
-  stock.isLowStock ? { label: 'Low Stock', tone: 'warning' as const } : null,
+  !compact && stock.isLowStock ? { label: 'Low Stock', tone: 'warning' as const } : null,
   conditionBadge ? { label: conditionBadge, tone: conditionLabel === 'Brand New' ? 'primary' as const : 'warning' as const } : null
 ].filter(Boolean).slice(0, 2) as Array<{ label: string; tone: 'primary' | 'success' | 'warning' }>;
 ---
 
-<article class="product-card">
+<article class:list={["product-card", {merch: compact}]}>
   <a class="product-card__overlay" href={productHref} aria-label={`View details for ${product.title}`}></a>
 
   <div class="product-card__media">
@@ -72,8 +83,9 @@ const prioritizedBadges = [
   <div class="product-card__body">
     <div class="product-card__copy">
       <p class="product-card__category">{product.brand ? `${product.brand} / ${categoryLabel}` : categoryLabel}</p>
-      <h3 class="product-card__title">{product.title}</h3>
-      <SpecChips product={product} limit={3} />
+      <h3 class="product-card__title">{cardTitle}</h3>
+      {generation && <span class="generation">{generation}</span>}
+      <SpecChips product={product} limit={3} structuredOnly={desktop} />
     </div>
 
     <div class="product-card__footer">
@@ -85,7 +97,7 @@ const prioritizedBadges = [
         {warrantyLabel && <Badge tone="neutral">{warrantyLabel}</Badge>}
       </div>
 
-      <PriceBlock product={product} compact />
+      <PriceBlock product={product} compact showSavings={!compact} />
 
       <p class={`product-card__stock-detail ${stock.tone}`}>{stock.detail}</p>
 
@@ -115,7 +127,7 @@ const prioritizedBadges = [
           class="product-card__button"
           ariaLabel={`Ask on WhatsApp about ${product.title}`}
         >
-          Ask on WhatsApp
+          {compact ? <><StoreIcon name="chat" size={17} /> WhatsApp</> : "Ask on WhatsApp"}
         </Button>
       )}
     </div>
@@ -123,6 +135,7 @@ const prioritizedBadges = [
 </article>
 
 <style>
+  .generation { font-size: 13px; color: #526073; font-weight: 600; }
   .product-card {
     position: relative;
     display: flex;

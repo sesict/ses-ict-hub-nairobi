@@ -1,14 +1,10 @@
 ---
+import { categoryImages as images } from '../../lib/categoryImages';
 import { STOREFRONT_CATEGORIES } from '../../lib/productPresentation';
 import { formatKES } from '../../lib/pricing';
 
 interface Props { startingPrices: Record<string, number>; }
 const { startingPrices } = Astro.props;
-const images: Record<string, string> = {
-  laptops: 'ideapad-slim', 'gaming-laptops': 'loq', printers: 'm111a', desktops: 'prodesk-600',
-  monitors: 'monitors', projectors: 'projectors', tablets: 'tablets', ups: 'ups',
-  networking: 'networking', accessories: 'accessories', software: 'software'
-};
 const categories = STOREFRONT_CATEGORIES.filter(({slug}) => startingPrices[slug] !== undefined);
 ---
 <section aria-labelledby="category-title">

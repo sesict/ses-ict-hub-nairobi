@@ -5,10 +5,11 @@ import { getProductSpecChips } from '../../lib/catalog';
 interface Props {
   product: CatalogProduct;
   limit?: number;
+  structuredOnly?: boolean;
 }
 
-const { product, limit = 3 } = Astro.props as Props;
-const chips = getProductSpecChips(product, limit);
+const { product, limit = 3, structuredOnly = false } = Astro.props as Props;
+const chips = getProductSpecChips(structuredOnly ? { ...product, short_specs: '' } : product, limit);
 ---
 
 {chips.length > 0 && (

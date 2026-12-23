@@ -1,5 +1,8 @@
 ---
-import ProductCard from './ProductCard.astro';
+import '../styles/merchandise.css';
+import StoreIcon from './home/StoreIcon.astro';
+import ProductCard from './ui/ProductCard.astro';
+import { categoryImages } from '../lib/categoryImages';
 import SearchBar from './SearchBar.astro';
 import {
   SHOP_PATH,
@@ -61,7 +64,7 @@ const hasFilters =
 let products: CatalogProduct[] = [];
 let totalCount = 0;
 let facetRows: CatalogProduct[] = [];
-let featuredProducts: CatalogProduct[] = [];
+
 let currentPage = requestedPage;
 
 function sortCatalogRows(rows: CatalogProduct[], sort = selectedSort) {
@@ -120,20 +123,6 @@ currentPage = Math.min(requestedPage, calculatedTotalPages);
 const pageFrom = (currentPage - 1) * pageSize;
 products = sortCatalogRows(filteredRows).slice(pageFrom, pageFrom + pageSize);
 
-if (isShopMode && !hasFilters) {
-  featuredProducts = sortCatalogRows(
-    facetRows.filter((product) => product.in_stock === true && product.featured_home),
-    'featured'
-  ).slice(0, 4);
-
-  if (featuredProducts.length === 0) {
-    featuredProducts = sortCatalogRows(
-      facetRows.filter((product) => product.in_stock === true),
-      'featured'
-    ).slice(0, 4);
-  }
-}
-
 const collectStringFacet = (key: keyof CatalogProduct) =>
   Array.from(
     new Set(
@@ -157,12 +146,11 @@ const availableCpus = collectStringFacet('cpu');
 const availableRam = collectNumericFacet('ram_gb');
 const availableStorage = collectNumericFacet('storage_gb');
 const availableScreens = collectNumericFacet('screen_in');
-const inStockCount = facetRows.filter((row) => row.in_stock === true).length;
 const priceValues = facetRows
   .map((row) => Number(row.price_kes))
   .filter((value) => Number.isFinite(value) && value > 0);
 const minFacetPrice = priceValues.length ? Math.min(...priceValues) : null;
-const maxFacetPrice = priceValues.length ? Math.max(...priceValues) : null;
+
 
 const sortLabels = {
   featured: 'Featured',
@@ -194,7 +182,7 @@ const activeFilterChips = [
   selectedBrand ? { label: `Brand: ${selectedBrand}`, href: buildHref({ brand: null, page: null }) } : null,
   selectedCondition
     ? {
-        label: `Condition: ${selectedCondition === 'brand_new' ? 'Brand New' : 'Ex-uk Grade A refurb'}`,
+        label: `Condition: ${selectedCondition === 'brand_new' ? 'Brand New' : 'Refurbished'}`,
         href: buildHref({ condition: null, page: null })
       }
     : null,
@@ -218,14 +206,28 @@ const paginationNumbers = Array.from({ length: Math.min(totalPages, 5) }, (_, in
   return start + index;
 }).filter((page, index, list) => page >= 1 && page <= totalPages && list.indexOf(page) === index);
 
-const categoryCounts = STOREFRONT_CATEGORIES.map((category) => ({
+const categoryCounts = isShopMode ? STOREFRONT_CATEGORIES.map((category) => ({
   ...category,
   count: facetRows.filter((row) => matchesStoreCategoryValue(row, category)).length
-}));
+})) : [];
 
-const priceBand = minFacetPrice && maxFacetPrice
-  ? `${formatCurrencyKes(minFacetPrice)} - ${formatCurrencyKes(maxFacetPrice)}`
-  : 'Live pricing';
+const brandCounts = new Map<string, number>();
+for (const row of facetRows) {
+  const brand = normalizeText(row.brand);
+  if (brand) brandCounts.set(brand, (brandCounts.get(brand) || 0) + 1);
+}
+const popularBrands = [...brandCounts].sort((a,b) => b[1] - a[1]).slice(0, 7);
+const studio = ['desktops', 'laptops', 'printers'].includes(categorySlug);
+const darkCover = studio || categorySlug === 'smartphones';
+const cover = studio ? `/site-assets/studio-${categorySlug}-900.webp`
+  : categorySlug === 'smartphones' ? '/site-assets/category-smartphones.webp'
+  : `/site-assets/featured/${categoryImages[categorySlug]}.webp`;
+const specFilters = [
+  { name: 'cpu', label: 'Processor', values: availableCpus, selected: selectedCpu, format: (v: string) => v },
+  { name: 'ram_gb', label: 'RAM', values: availableRam, selected: selectedRam, format: (v: string) => v + 'GB' },
+  { name: 'storage_gb', label: 'Storage', values: availableStorage, selected: selectedStorage, format: formatStorageSize },
+  { name: 'screen_in', label: 'Screen size', values: availableScreens, selected: selectedScreen, format: (v: string) => formatScreenSize(v) || v + '"' }
+];
 
 const breadcrumbData = isShopMode
   ? {
@@ -282,379 +284,124 @@ const breadcrumbData = isShopMode
           <span aria-current="page">Shop</span>
         </nav>
 
-        <div class="shop-hero-grid">
-          <div>
-            <p class="eyebrow">Find what you need</p>
-            <h1>Shop laptops, printers, projectors, UPS, monitors, software, tablets, and accessories.</h1>
-            <p class="hero-copy">
-              See what is available, compare prices, and message us on WhatsApp if you want help choosing.
-            </p>
-            <div class="shortcut-row" aria-label="Category shortcuts">
-              {categoryCounts.map((category) => (
-                <a class="shortcut-chip" href={`/category/${category.slug}`}>
-                  <span>{category.label}</span>
-                  <strong>{category.count}</strong>
-                </a>
-              ))}
-            </div>
-          </div>
-
-          <div class="shop-stats-card">
-            <p class="eyebrow">At a glance</p>
-            <div class="shop-stats-grid">
-              <div>
-                <strong>{totalCount.toLocaleString('en-KE')}</strong>
-                <span>Products</span>
-              </div>
-              <div>
-                <strong>{availableBrands.length}</strong>
-                <span>Brands</span>
-              </div>
-              <div>
-                <strong>{inStockCount}</strong>
-                <span>In stock</span>
-              </div>
-              <div>
-                <strong>{priceBand}</strong>
-                <span>Price band</span>
-              </div>
-            </div>
-          </div>
+        <div class="shop-heading">
+          <h1>Shop all products</h1>
+          <span class="range">{facetRows.length.toLocaleString('en-KE')} products &nbsp;·&nbsp; {availableBrands.length} brands</span>
+          <SearchBar variant="inline" placeholder="Search by product, model or brand" />
         </div>
+        <nav class="departments" aria-label="Shop by category">
+          {categoryCounts.filter(item => item.count > 0).map(({slug, label}) => (
+            <a href={`/category/${slug}`}>
+              <span><img src={categoryImages[slug] ? `/site-assets/featured/${categoryImages[slug]}.webp` : `/site-assets/category-${slug}.webp`} alt="" width="72" height="72" /></span>
+              {label}
+            </a>
+          ))}
+        </nav>
       </div>
     </section>
   ) : (
-    <section class="category-hero">
-      <div class="container">
-        <nav class="breadcrumbs" aria-label="Breadcrumb">
-          <a href="/">Home</a>
-          <span>/</span>
-          <a href="/shop">Shop</a>
-          <span>/</span>
-          <span aria-current="page">{activeCategory?.label}</span>
-        </nav>
-
-        <div class="category-hero-grid">
-          <div>
-            <p class="eyebrow">{activeCategory?.heroEyebrow}</p>
-            <h1>{activeCategory?.label}</h1>
-            <p class="hero-copy">{activeCategory?.heroDescription}</p>
-            <div class="shortcut-row" aria-label={`${activeCategory?.label} highlights`}>
-              {activeCategory?.highlights.map((highlight) => <span class="shortcut-chip static-chip">{highlight}</span>)}
-            </div>
-          </div>
-
-          <div class="shop-stats-card">
-            <p class="eyebrow">At a glance</p>
-            <div class="shop-stats-grid">
-              <div>
-                <strong>{totalCount.toLocaleString('en-KE')}</strong>
-                <span>Products</span>
-              </div>
-              <div>
-                <strong>{availableBrands.length}</strong>
-                <span>Brands</span>
-              </div>
-              <div>
-                <strong>{inStockCount}</strong>
-                <span>In stock</span>
-              </div>
-              <div>
-                <strong>{priceBand}</strong>
-                <span>Price band</span>
-              </div>
-            </div>
-          </div>
+    <section class="department container">
+      <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="/">Home</a><span>/</span><a href="/shop">Shop</a><span>/</span>
+        <span aria-current="page">{activeCategory?.label}</span>
+      </nav>
+      <div class:list={['cover', {dark: darkCover}]}>
+        <div>
+          <h1>{activeCategory?.label}</h1>
+          {minFacetPrice && <p>From <strong>{formatCurrencyKes(minFacetPrice)}</strong></p>}
         </div>
+        <img src={cover} width="450" height="225" alt="" fetchpriority="high" />
       </div>
-    </section>
-  )}
-
-  <section class="catalog-search">
-    <div class="container">
-      <SearchBar />
-    </div>
-  </section>
-
-  {isShopMode && !hasFilters && featuredProducts.length > 0 && (
-    <section class="featured-row">
-      <div class="container">
-        <div class="section-head">
-          <div>
-            <p class="eyebrow">Featured picks</p>
-            <h2>Start with highlighted products</h2>
-          </div>
-          <a href="/shop" class="text-link">See full catalog</a>
-        </div>
-        <div class="product-grid featured-grid">
-          {featuredProducts.map((product) => <ProductCard product={product} />)}
-        </div>
+      <div class="department-tools">
+        {popularBrands.length > 1 && (
+          <nav class="brands" aria-label="Filter by brand">
+            <a href={buildHref({brand:null, page:null})} aria-current={!selectedBrand ? 'true' : undefined}>All brands</a>
+            {popularBrands.map(([brand, count]) => (
+              <a href={buildHref({brand, page:null})} aria-current={selectedBrand === brand ? 'true' : undefined}>
+                {brand} <span>{count}</span>
+              </a>
+            ))}
+          </nav>
+        )}
+        {facetRows.length > 0 && <details class="find">
+          <summary aria-label="Search products"><StoreIcon name="search" /></summary>
+          <form action="/search" role="search">
+            <input name="q" type="search" placeholder={`Search ${activeCategory?.label.toLowerCase()}`} aria-label="Search in category" required />
+            <input type="hidden" name="category" value={activeCategory?.dbValue} />
+            <button aria-label="Search" type="submit"><StoreIcon name="arrow" /></button>
+          </form>
+        </details>}
       </div>
     </section>
   )}
 
   <section class="catalog-section">
     <div class="container">
-      {isShopMode ? (
-        <form class="shop-filters" method="get">
-          <div class="filter-block">
-            <label for="shop-brand">Brand</label>
-            <select id="shop-brand" name="brand">
-              <option value="">All brands</option>
-              {availableBrands.map((brand) => <option value={brand} selected={selectedBrand === brand}>{brand}</option>)}
-            </select>
-          </div>
-          <div class="filter-block">
-            <label for="shop-condition">Condition</label>
-            <select id="shop-condition" name="condition">
-              <option value="">All conditions</option>
-              <option value="brand_new" selected={selectedCondition === 'brand_new'}>Brand New</option>
-              <option value="refurbished" selected={selectedCondition === 'refurbished'}>Ex-uk Grade A refurb</option>
-            </select>
-          </div>
-          <div class="filter-block">
-            <label for="shop-stock">Availability</label>
-            <select id="shop-stock" name="in_stock">
-              <option value="">All stock</option>
-              <option value="1" selected={stockFilter === '1'}>In stock</option>
-              <option value="0" selected={stockFilter === '0'}>Out of stock</option>
-            </select>
-          </div>
-          <div class="filter-block price-block">
-            <label for="shop-min">Min KES</label>
-            <input id="shop-min" type="number" min="1" step="1" name="min_price" value={minPrice !== null ? String(minPrice) : ''} />
-          </div>
-          <div class="filter-block price-block">
-            <label for="shop-max">Max KES</label>
-            <input id="shop-max" type="number" min="1" step="1" name="max_price" value={maxPrice !== null ? String(maxPrice) : ''} />
-          </div>
+      {facetRows.length > 0 && (
+        <div class="browse-controls">
+          <p>{totalCount ? `${resultStart}–${resultEnd} of ${totalCount.toLocaleString('en-KE')} products` : 'No matches'}</p>
+          <details class="refine" open>
+            <summary><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg> Filters</summary>
+            <form class="shop-filters" id="shop-filters" method="get">
+              <div class="filter-block">
+                <label for="shop-brand">Brand</label>
+                <select id="shop-brand" name="brand">
+                  <option value="">All brands</option>
+                  {availableBrands.map((brand) => <option value={brand} selected={selectedBrand === brand}>{brand}</option>)}
+                </select>
+              </div>
+              <div class="filter-block">
+                <label for="shop-condition">Condition</label>
+                <select id="shop-condition" name="condition">
+                  <option value="">All conditions</option>
+                  <option value="brand_new" selected={selectedCondition === 'brand_new'}>Brand New</option>
+                  <option value="refurbished" selected={selectedCondition === 'refurbished'}>Refurbished</option>
+                </select>
+              </div>
+              <div class="filter-block">
+                <label for="shop-stock">Availability</label>
+                <select id="shop-stock" name="in_stock">
+                  <option value="">All stock</option>
+                  <option value="1" selected={stockFilter === '1'}>In stock</option>
+                  <option value="0" selected={stockFilter === '0'}>Out of stock</option>
+                </select>
+              </div>
+              <div class="filter-block price-block">
+                <label for="shop-min">Min KES</label>
+                <input id="shop-min" type="number" min="1" step="1" name="min_price" value={minPrice !== null ? String(minPrice) : ''} />
+              </div>
+              <div class="filter-block price-block">
+                <label for="shop-max">Max KES</label>
+                <input id="shop-max" type="number" min="1" step="1" name="max_price" value={maxPrice !== null ? String(maxPrice) : ''} />
+              </div>
+              {!isShopMode && specFilters.filter(spec => spec.values.length).map(spec => (
+                <div class="filter-block">
+                  <label for={`filter-${spec.name}`}>{spec.label}</label>
+                  <select name={spec.name} id={`filter-${spec.name}`}>
+                    <option value="">Any</option>
+                    {spec.values.map(value => <option value={value} selected={spec.selected === value}>{spec.format(value)}</option>)}
+                  </select>
+                </div>
+              ))}
+              <div class="shop-filter-actions">
+                <button class="pill-button primary" type="submit">Apply filters</button>
+                {hasFilters && <a class="pill-button" href={clearFiltersHref}>Reset</a>}
+              </div>
+            </form>
+          </details>
           <div class="filter-block sort-block">
             <label for="shop-sort">Sort by</label>
-            <select id="shop-sort" name="sort">
+            <select id="shop-sort" aria-label="Sort by" name="sort" form="shop-filters" onchange="this.form.requestSubmit()">
               <option value="featured" selected={selectedSort === 'featured'}>Featured</option>
               <option value="newest" selected={selectedSort === 'newest'}>Newest</option>
               <option value="price_asc" selected={selectedSort === 'price_asc'}>Price: Low to High</option>
               <option value="price_desc" selected={selectedSort === 'price_desc'}>Price: High to Low</option>
             </select>
           </div>
-          <div class="shop-filter-actions">
-            <button class="pill-button primary" type="submit">Apply</button>
-            {hasFilters && <a class="pill-button" href={clearFiltersHref}>Reset</a>}
-          </div>
-        </form>
-      ) : (
-        <div class="catalog-layout">
-          <aside class="catalog-sidebar">
-            <form class="sidebar-filters" method="get">
-              <input type="hidden" name="sort" value={selectedSort} />
-
-              <div class="filter-block">
-                <label for="brand-filter">Brand</label>
-                <select id="brand-filter" name="brand">
-                  <option value="">All brands</option>
-                  {availableBrands.map((brand) => <option value={brand} selected={selectedBrand === brand}>{brand}</option>)}
-                </select>
-              </div>
-
-              <div class="filter-block">
-                <label for="condition-filter">Condition</label>
-                <select id="condition-filter" name="condition">
-                  <option value="">All conditions</option>
-                  <option value="brand_new" selected={selectedCondition === 'brand_new'}>Brand New</option>
-                  <option value="refurbished" selected={selectedCondition === 'refurbished'}>Ex-uk Grade A refurb</option>
-                </select>
-              </div>
-
-              {availableCpus.length > 0 && (
-                <div class="filter-block">
-                  <label for="cpu-filter">CPU</label>
-                  <select id="cpu-filter" name="cpu">
-                    <option value="">Any CPU</option>
-                    {availableCpus.map((cpu) => <option value={cpu} selected={selectedCpu === cpu}>{cpu}</option>)}
-                  </select>
-                </div>
-              )}
-
-              {availableRam.length > 0 && (
-                <div class="filter-block">
-                  <fieldset class="choice-group">
-                    <legend>RAM</legend>
-                    <div class="filter-chip-list">
-                      <label class={`filter-chip ${selectedRam === '' ? 'selected' : ''}`}>
-                        <input type="radio" name="ram_gb" value="" checked={selectedRam === ''} />
-                        <span>Any</span>
-                      </label>
-                      {availableRam.map((value) => (
-                        <label class={`filter-chip ${selectedRam === value ? 'selected' : ''}`}>
-                          <input type="radio" name="ram_gb" value={value} checked={selectedRam === value} />
-                          <span>{value}GB</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                </div>
-              )}
-
-              {availableStorage.length > 0 && (
-                <div class="filter-block">
-                  <fieldset class="choice-group">
-                    <legend>Storage</legend>
-                    <div class="filter-chip-list">
-                      <label class={`filter-chip ${selectedStorage === '' ? 'selected' : ''}`}>
-                        <input type="radio" name="storage_gb" value="" checked={selectedStorage === ''} />
-                        <span>Any</span>
-                      </label>
-                      {availableStorage.map((value) => (
-                        <label class={`filter-chip ${selectedStorage === value ? 'selected' : ''}`}>
-                          <input type="radio" name="storage_gb" value={value} checked={selectedStorage === value} />
-                          <span>{formatStorageSize(value)}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                </div>
-              )}
-
-              {availableScreens.length > 0 && (
-                <div class="filter-block">
-                  <fieldset class="choice-group">
-                    <legend>Screen size</legend>
-                    <div class="filter-chip-list">
-                      <label class={`filter-chip ${selectedScreen === '' ? 'selected' : ''}`}>
-                        <input type="radio" name="screen_in" value="" checked={selectedScreen === ''} />
-                        <span>Any</span>
-                      </label>
-                      {availableScreens.map((value) => (
-                        <label class={`filter-chip ${selectedScreen === value ? 'selected' : ''}`}>
-                          <input type="radio" name="screen_in" value={value} checked={selectedScreen === value} />
-                          <span>{formatScreenSize(value)}</span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                </div>
-              )}
-
-              <div class="filter-block">
-                <label for="min-price">Min KES</label>
-                <input id="min-price" type="number" min="1" step="1" name="min_price" value={minPrice !== null ? String(minPrice) : ''} />
-              </div>
-
-              <div class="filter-block">
-                <label for="max-price">Max KES</label>
-                <input id="max-price" type="number" min="1" step="1" name="max_price" value={maxPrice !== null ? String(maxPrice) : ''} />
-              </div>
-
-              <div class="filter-block">
-                <label for="stock-filter">Availability</label>
-                <select id="stock-filter" name="in_stock">
-                  <option value="">All stock</option>
-                  <option value="1" selected={stockFilter === '1'}>In stock</option>
-                  <option value="0" selected={stockFilter === '0'}>Out of stock</option>
-                </select>
-              </div>
-
-              <div class="shop-filter-actions">
-                <button class="pill-button primary" type="submit">Apply filters</button>
-                {hasFilters && <a class="pill-button" href={clearFiltersHref}>Reset</a>}
-              </div>
-            </form>
-          </aside>
-
-          <div class="catalog-main">
-            <div class="catalog-toolbar">
-              <div>
-                <p class="results-summary">
-                  {totalCount > 0 ? `Showing ${resultStart}-${resultEnd} of ${totalCount.toLocaleString('en-KE')} products` : '0 matching products'}
-                </p>
-                <h2>{activeCategory?.label}</h2>
-                <p class="results-note">{activeCategory?.intro}</p>
-              </div>
-
-              <form class="catalog-sort-form" method="get">
-                {selectedBrand && <input type="hidden" name="brand" value={selectedBrand} />}
-                {selectedCondition && <input type="hidden" name="condition" value={selectedCondition} />}
-                {selectedCpu && <input type="hidden" name="cpu" value={selectedCpu} />}
-                {selectedRam && <input type="hidden" name="ram_gb" value={selectedRam} />}
-                {selectedStorage && <input type="hidden" name="storage_gb" value={selectedStorage} />}
-                {selectedScreen && <input type="hidden" name="screen_in" value={selectedScreen} />}
-                {stockFilter && <input type="hidden" name="in_stock" value={stockFilter} />}
-                {minPrice !== null && <input type="hidden" name="min_price" value={String(minPrice)} />}
-                {maxPrice !== null && <input type="hidden" name="max_price" value={String(maxPrice)} />}
-                <label for="sort-select">Sort by</label>
-                <select id="sort-select" name="sort" onchange="this.form?.requestSubmit()">
-                  <option value="featured" selected={selectedSort === 'featured'}>Featured</option>
-                  <option value="newest" selected={selectedSort === 'newest'}>Newest</option>
-                  <option value="price_asc" selected={selectedSort === 'price_asc'}>Price: Low to High</option>
-                  <option value="price_desc" selected={selectedSort === 'price_desc'}>Price: High to Low</option>
-                </select>
-              </form>
-            </div>
-
-            {activeFilterChips.length > 0 && (
-              <div class="active-filters" aria-label="Active filters">
-                {activeFilterChips.map((chip) => (
-                  <a class="active-filter-chip" href={chip.href}>
-                    <span>{chip.label}</span>
-                    <span aria-hidden="true">×</span>
-                  </a>
-                ))}
-                <a class="active-filter-clear" href={clearFiltersHref}>Clear all</a>
-              </div>
-            )}
-
-            {products.length > 0 ? (
-              <div class="product-grid">
-                {products.map((product) => <ProductCard product={product} />)}
-              </div>
-            ) : (
-              <div class="empty-state">
-                <div class="empty-illustration">0</div>
-                <h3>No products match this view right now.</h3>
-                <p>Try removing one or two filters, widening the price range, or browsing the main shop page.</p>
-                <div class="empty-actions">
-                  <a href={clearFiltersHref} class="pill-button primary">Clear filters</a>
-                  <a href="/shop" class="pill-button">Browse shop</a>
-                </div>
-              </div>
-            )}
-
-            {products.length > 0 && totalPages > 1 && (
-              <nav class="pagination" aria-label="Pagination">
-                <a class={`pill-button pagination-button ${currentPage <= 1 ? 'disabled' : ''}`} href={currentPage <= 1 ? '#' : buildPageHref(currentPage - 1)} aria-disabled={currentPage <= 1}>
-                  Previous
-                </a>
-                <div class="pagination-pages">
-                  {paginationNumbers.map((page) => (
-                    <a class={`pagination-page ${page === currentPage ? 'current' : ''}`} href={buildPageHref(page)} aria-current={page === currentPage ? 'page' : undefined}>
-                      {page}
-                    </a>
-                  ))}
-                </div>
-                <a class={`pill-button pagination-button ${currentPage >= totalPages ? 'disabled' : ''}`} href={currentPage >= totalPages ? '#' : buildPageHref(currentPage + 1)} aria-disabled={currentPage >= totalPages}>
-                  Next
-                </a>
-              </nav>
-            )}
-          </div>
         </div>
       )}
 
-      {isShopMode && (
-        <div class="catalog-toolbar shop-toolbar">
-          <div>
-            <p class="results-summary">
-              {totalCount > 0 ? `Showing ${resultStart}-${resultEnd} of ${totalCount.toLocaleString('en-KE')} products` : '0 matching products'}
-            </p>
-            <h2>All products</h2>
-            <p class="results-note">
-              All products are listed here. Open a category page if you want fewer items to compare.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {isShopMode && activeFilterChips.length > 0 && (
+      {activeFilterChips.length > 0 && (
         <div class="active-filters" aria-label="Active filters">
           {activeFilterChips.map((chip) => (
             <a class="active-filter-chip" href={chip.href}>
@@ -666,23 +413,23 @@ const breadcrumbData = isShopMode
         </div>
       )}
 
-      {isShopMode && (products.length > 0 ? (
+      {products.length > 0 ? (
         <div class="product-grid">
-          {products.map((product) => <ProductCard product={product} />)}
+          {products.map((product) => <ProductCard product={product} compact />)}
         </div>
       ) : (
         <div class="empty-state">
-          <div class="empty-illustration">0</div>
-          <h3>No products match this view right now.</h3>
-          <p>Try removing one or two filters, widening the price range, or browsing the main shop page.</p>
+          <div class="empty-illustration"><StoreIcon name="search" /></div>
+          <h3>{facetRows.length ? 'No products match these filters' : `No ${activeCategory?.label.toLowerCase() || 'products'} listed right now`}</h3>
+          {facetRows.length > 0 && <p>Try a wider price range or remove a filter.</p>}
           <div class="empty-actions">
-            <a href={clearFiltersHref} class="pill-button primary">Clear filters</a>
+            {hasFilters && <a href={clearFiltersHref} class="pill-button primary">Clear filters</a>}
             {basePath !== '/shop' && <a href="/shop" class="pill-button">Browse shop</a>}
           </div>
         </div>
-      ))}
+      )}
 
-      {isShopMode && products.length > 0 && totalPages > 1 && (
+      {products.length > 0 && totalPages > 1 && (
         <nav class="pagination" aria-label="Pagination">
           <a class={`pill-button pagination-button ${currentPage <= 1 ? 'disabled' : ''}`} href={currentPage <= 1 ? '#' : buildPageHref(currentPage - 1)} aria-disabled={currentPage <= 1}>
             Previous
@@ -705,27 +452,23 @@ const breadcrumbData = isShopMode
   <script type="application/ld+json" is:inline set:html={JSON.stringify(breadcrumbData)} />
 </div>
 
+<script>
+  document.querySelector<HTMLInputElement>('.shop-heading input')?.addEventListener('keydown', event => {
+    const q = (event.currentTarget as HTMLInputElement).value.trim();
+    if (event.key === 'Enter' && q) location.assign('/search?q=' + encodeURIComponent(q));
+  });
+  const filters = document.querySelector<HTMLDetailsElement>('.refine');
+  if (filters) {
+    const desktop = window.matchMedia('(min-width: 960px)');
+    const syncFilters = () => { filters.open = desktop.matches; };
+    syncFilters();
+    desktop.addEventListener('change', syncFilters);
+  }
+</script>
+
 <style>
   .catalog-shell {
     padding-bottom: clamp(2rem, 4vw, 4rem);
-  }
-
-  .shop-hero,
-  .category-hero {
-    padding: clamp(2.2rem, 5vw, 4rem) 0 1.5rem;
-  }
-
-  .shop-hero {
-    background:
-      radial-gradient(circle at 5% 10%, rgb(29 78 216 / 0.1), transparent 30%),
-      radial-gradient(circle at 95% 0%, rgb(249 115 22 / 0.12), transparent 28%),
-      var(--background);
-  }
-
-  .category-hero {
-    background:
-      linear-gradient(135deg, #0f172a 0%, #1d4ed8 60%, #1e293b 100%);
-    color: var(--white);
   }
 
   .breadcrumbs {
@@ -738,195 +481,14 @@ const breadcrumbData = isShopMode
     color: color-mix(in srgb, currentColor 72%, transparent);
   }
 
-  .eyebrow {
-    margin: 0 0 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    font-size: 0.72rem;
-    font-weight: 800;
-    color: inherit;
-    opacity: 0.76;
-  }
-
-  .shop-hero-grid,
-  .category-hero-grid {
-    display: grid;
-    gap: 1.5rem;
-    align-items: start;
-  }
-
-  .shop-hero h1,
-  .category-hero h1 {
-    font-size: clamp(2rem, 4.5vw, 3.4rem);
-    line-height: 1.05;
-    margin-bottom: 0.95rem;
-  }
-
-  .hero-copy {
-    max-width: 46rem;
-    font-size: 1.02rem;
-    line-height: 1.7;
-  }
-
-  .shop-hero .hero-copy {
-    color: var(--text-muted);
-  }
-
-  .category-hero .hero-copy {
-    color: rgb(255 255 255 / 0.86);
-  }
-
-  .shortcut-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-top: 1.25rem;
-  }
-
-  .shortcut-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    min-height: 2.6rem;
-    padding: 0.7rem 0.95rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: var(--white);
-    box-shadow: 0 10px 24px rgb(15 23 42 / 0.06);
-    font-weight: 700;
-  }
-
-  .category-hero .shortcut-chip {
-    border-color: rgb(255 255 255 / 0.14);
-    background: rgb(255 255 255 / 0.08);
-    box-shadow: none;
-  }
-
-  .static-chip {
-    cursor: default;
-  }
-
-  .shortcut-chip strong {
-    color: var(--primary);
-  }
-
-  .shop-stats-card {
-    border-radius: 1.4rem;
-    border: 1px solid var(--border);
-    background: rgb(255 255 255 / 0.92);
-    padding: 1.2rem;
-    box-shadow: 0 16px 38px rgb(15 23 42 / 0.08);
-  }
-
-  .category-hero .shop-stats-card {
-    background: rgb(15 23 42 / 0.3);
-    border-color: rgb(255 255 255 / 0.12);
-    box-shadow: none;
-  }
-
-  .shop-stats-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.9rem;
-  }
-
-  .shop-stats-grid strong {
-    display: block;
-    font-size: 1rem;
-    margin-bottom: 0.2rem;
-  }
-
-  .shop-stats-grid span {
-    font-size: 0.84rem;
-    color: var(--text-muted);
-  }
-
-  .category-hero .shop-stats-grid span {
-    color: rgb(255 255 255 / 0.72);
-  }
-
-  .catalog-search {
-    padding: 0 0 1rem;
-  }
-
-  .featured-row,
-  .catalog-section {
-    padding: 1.2rem 0 0;
-  }
-
-  .section-head,
-  .catalog-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    justify-content: space-between;
-    gap: 1rem;
-    margin-bottom: 1.2rem;
-  }
-
-  .section-head h2,
-  .catalog-toolbar h2 {
-    font-size: clamp(1.4rem, 2.6vw, 2rem);
-    line-height: 1.1;
-    margin: 0;
-  }
-
-  .text-link {
-    color: var(--primary);
-    font-weight: 700;
-  }
-
-  .featured-grid {
-    margin-bottom: 0.6rem;
-  }
-
-  .shop-filters,
-  .sidebar-filters {
-    display: grid;
-    gap: 1rem;
-  }
-
-  .shop-filters {
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-    margin-bottom: 1.4rem;
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 1.25rem;
-    background: var(--white);
-    box-shadow: 0 12px 28px rgb(15 23 42 / 0.05);
-  }
-
-  .catalog-layout {
-    display: grid;
-    gap: 1.4rem;
-  }
-
-  .catalog-sidebar {
-    align-self: start;
-  }
-
-  .sidebar-filters {
-    padding: 1rem;
-    border: 1px solid var(--border);
-    border-radius: 1.25rem;
-    background: var(--white);
-    box-shadow: 0 12px 28px rgb(15 23 42 / 0.05);
-    position: sticky;
-    top: 128px;
-  }
-
-  .catalog-main {
-    min-width: 0;
-  }
-
+  .catalog-section { padding-top: 1.2rem; }
+  .shop-filters { display:grid; }
   .filter-block {
     display: grid;
     gap: 0.45rem;
   }
 
-  .filter-block label,
-  .catalog-sort-form label,
-  .choice-group legend {
+  .filter-block label {
     font-size: 0.82rem;
     font-weight: 800;
     letter-spacing: 0.04em;
@@ -935,8 +497,7 @@ const breadcrumbData = isShopMode
   }
 
   .filter-block select,
-  .filter-block input,
-  .catalog-sort-form select {
+  .filter-block input {
     width: 100%;
     min-height: 2.9rem;
     padding: 0.75rem 0.9rem;
@@ -944,75 +505,6 @@ const breadcrumbData = isShopMode
     border: 1px solid var(--border);
     background: var(--white);
     font: inherit;
-  }
-
-  .choice-group {
-    border: none;
-    padding: 0;
-    margin: 0;
-  }
-
-  .filter-chip-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .filter-chip {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.4rem;
-    padding: 0.6rem 0.85rem;
-    border-radius: 999px;
-    border: 1px solid var(--border);
-    background: #f8fafc;
-    cursor: pointer;
-    font-size: 0.92rem;
-    font-weight: 700;
-  }
-
-  .filter-chip.selected {
-    border-color: rgb(29 78 216 / 0.3);
-    background: rgb(239 246 255);
-    color: var(--primary);
-  }
-
-  .filter-chip input {
-    position: absolute;
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .shop-filter-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-  }
-
-  .results-summary,
-  .results-note {
-    margin: 0;
-  }
-
-  .results-summary {
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-  }
-
-  .results-note {
-    margin-top: 0.45rem;
-    color: var(--text-muted);
-    max-width: 42rem;
-  }
-
-  .catalog-sort-form {
-    display: grid;
-    gap: 0.45rem;
-    min-width: min(100%, 16rem);
   }
 
   .active-filters {
@@ -1106,61 +598,111 @@ const breadcrumbData = isShopMode
     color: var(--primary);
   }
 
-  @media (min-width: 768px) {
-    .shop-hero-grid,
-    .category-hero-grid {
-      grid-template-columns: minmax(0, 1.7fr) minmax(16rem, 0.95fr);
-    }
-
-    .catalog-layout {
-      grid-template-columns: minmax(16.5rem, 18rem) minmax(0, 1fr);
-      align-items: start;
-    }
-
-    .shop-filters {
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      align-items: end;
-    }
-
-    .shop-filter-actions {
-      justify-content: flex-end;
-      align-self: end;
-    }
-
-    .shop-mode .product-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .category-mode .product-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+  .catalog-shell { background: white; }
+  .catalog-shell .container { width: min(100%, 1376px); padding-inline: clamp(16px, 4vw, 52px); }
+  .shop-hero { padding: 18px 0 0; }
+  .catalog-shell .breadcrumbs { margin-bottom: 12px; font-size: 13px; }
+  .shop-heading { display: grid; gap: 14px; }
+  .range { display:none; }
+  .shop-heading h1 { font: 500 clamp(34px,4vw,54px)/1.1 Georgia,serif; letter-spacing: -.045em; }
+  .shop-heading :global(.search-container) { margin: 0; width: 100%; }
+  .shop-heading :global(.search-box) { box-shadow: none; border-radius: 12px; min-height: 46px; }
+  .departments { display: flex; gap: 8px; overflow-x: auto; padding: 18px 0 10px; scrollbar-width: thin; scrollbar-color: #ddd8ce transparent; }
+  .departments a { flex: 1 0 92px; display: grid; justify-items: center; align-content: start; text-align: center; gap: 6px; font-size: 12px; font-weight: 650; line-height: 1.25; }
+  .departments span { background: #f7f5f1; border-radius: 16px; width: 100%; height: 76px; padding: 8px; }
+  .departments img { width:100%; height:100%; object-fit:contain; mix-blend-mode:multiply; }
+  .departments a:hover { color: var(--primary); }
+  .departments a:hover span { background: #edf3ff; }
+  .catalog-shell .catalog-section > .container { display: grid; gap: 16px; grid-template-columns: minmax(0,1fr); }
+  .browse-controls { display: grid; grid-template-columns: 1fr 1.3fr; gap: 10px; align-items: start; }
+  .browse-controls p { grid-column: 1/-1; font-size: 14px; color: #485365; }
+  .refine { grid-column: 1/-1; grid-row: 2; }
+  .refine summary { width: calc(43.48% - 6px); border: 1px solid var(--border); border-radius: 10px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 9px; font-weight: 700; cursor: pointer; }
+  .refine summary::-webkit-details-marker { display:none; }
+  .catalog-shell .sort-block { min-width:0; grid-row: 2; grid-column: 2; z-index: 1; }
+  .catalog-shell .sort-block label { display:none; }
+  .catalog-shell .filter-block :is(select,input) { min-width:0; padding: 8px 10px; min-height: 44px; border-radius: 10px; font-size: 14px; color: #142032; }
+  .catalog-shell .filter-block label { text-transform:none; letter-spacing:0; color:#263348; }
+  .shop-filters { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px 10px; padding-block: 20px; }
+  .shop-filters > :not(.price-block) { grid-column: 1/-1; }
+  .shop-filters .shop-filter-actions { display:grid; justify-content:stretch; text-align:center; }
+  .shop-filters .pill-button { width:100%; border-radius:10px; }
+  .catalog-shell .product-grid { gap: 18px 10px; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .catalog-shell .active-filters { margin:0; }
+  .catalog-shell .pagination { justify-content:center; }
+  @media(max-width: 600px) {
+    .catalog-shell .pagination-pages { order:-1; width:100%; justify-content:center; gap:6px; }
+    .shop-hero { padding-top:12px; }
+    .catalog-shell .breadcrumbs { margin-bottom:6px; }
+    .departments { padding:12px 0 4px; }
+    .catalog-shell .catalog-section { padding-top:10px; }
   }
+  @media(min-width: 680px) {
 
-  @media (min-width: 1024px) {
-    .catalog-layout {
-      grid-template-columns: minmax(17.5rem, 19.5rem) minmax(0, 1fr);
-    }
-
-    .shop-mode .product-grid {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    .category-mode .product-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
+    .catalog-shell .product-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 26px 18px; }
+    .departments { padding-top: 24px; gap: 12px; }
   }
-
-  @media (max-width: 767px) {
-    .shop-stats-card {
-      padding: 1rem;
-    }
-
-    .sidebar-filters {
-      position: static;
-    }
-
-    .catalog-layout {
-      gap: 1rem;
-    }
+  @media(min-width: 720px) {
+    .shop-heading { display:flex; align-items:baseline; gap:22px; }
+    .range { display:inline; color:#536071; font-size:15px; }
+    .shop-heading :global(.search-container) { display:none; }
+  }
+  @media(min-width: 960px) {
+    .catalog-shell .catalog-section > .container { grid-template-columns: 220px minmax(0,1fr); column-gap: 32px; border-top:1px solid #e6e8ed; padding-top: 20px; }
+    .browse-controls { display:contents; }
+    .refine { grid-column:1; grid-row:1 / span 5; }
+    .refine summary { width:100%; justify-content:start; border:0; font-size:20px; }
+    .refine summary::after { content:'+'; margin-left:auto; }
+    .refine[open] summary::after { content:'−'; }
+    .browse-controls p { grid-column:2; grid-row:1; align-self:center; }
+    .catalog-shell .sort-block { grid-row:1; justify-self:end; display:flex; align-items:center; gap:12px; }
+    .catalog-shell .sort-block label { display:block; white-space:nowrap; }
+    .catalog-shell .catalog-section .container > :is(.active-filters,.product-grid,.pagination,.empty-state) { grid-column:2; }
+    .shop-filters { border-top:1px solid #e6e8ed; margin-top:16px; }
+  }
+  @media(min-width: 1240px) {
+    .catalog-shell .product-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  }
+  .department { padding-top: 14px; }
+  .cover { position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center;
+    min-height:clamp(124px,14vw,190px); background:linear-gradient(110deg,#f7f4ef,#eae5dd);
+    border-radius:18px; padding:20px clamp(18px,4vw,56px); }
+  .cover.dark { background:#090909; color:white; }
+  .cover > div { width:60%; }
+  .cover h1 { color:inherit; font:500 clamp(29px,5vw,64px)/1.04 Georgia,serif; letter-spacing:-.045em; }
+  .cover p { font-size:clamp(13px,1.3vw,17px); margin-top:9px; }
+  .cover img { position:absolute; z-index:-1; right:2%; top:7%; width:37%; height:86%; object-fit:contain; mix-blend-mode:multiply; }
+  .cover.dark img { top:0; right:0; height:100%; width:54%; object-fit:cover; object-position:60% 50%;
+    mix-blend-mode:normal; mask-image:linear-gradient(to right,transparent,black 32%); }
+  .department-tools { display:flex; align-items:center; position:relative; padding-top:12px; gap:8px; }
+  .brands { display:flex; gap:8px; overflow:auto; scrollbar-width:none; }
+  .brands a,.find summary { display:flex; align-items:center; justify-content:center; gap:8px; min-height:44px;
+    padding:0 16px; border:1px solid #dce1e8; border-radius:30px; font-size:14px; font-weight:650; white-space:nowrap; }
+  .brands a:hover { border-color:#192c49; }
+  .brands a[aria-current] { color:white; background:#12223c; border-color:#12223c; }
+  .brands span { opacity:.74; font-size:12px; font-weight:500; }
+  .find { margin-left:auto; }
+  .find summary { width:44px; padding:0; cursor:pointer; }
+  .find summary::-webkit-details-marker { display:none; }
+  .find form { display:flex; position:absolute; right:0; top:calc(100% + 6px); background:white; padding:6px 12px;
+    border:1px solid var(--border); box-shadow:var(--shadow-md); border-radius:14px; z-index:6; width:100%; }
+  .find input { flex:1; min-width:0; border:none; }
+  .find button { display:grid; place-items:center; width:44px; height:44px; }
+  .category-mode .empty-state { grid-column:1/-1; align-self:start; }
+  .category-mode .filter-block { min-width:0; }
+  .category-mode .shop-filters .filter-block:not(.price-block) { grid-column:auto; }
+  .category-mode .shop-filters .filter-block:first-child { grid-column:1/-1; }
+  .category-mode .product-grid { align-content:start; }
+  @media(min-width:720px) {
+    .find { display:none; }
+    .department-tools { padding-top:18px; }
+    .cover.dark img { width:min(54%,410px); object-position:50% 51%; right:4%;
+      mask-image:linear-gradient(to right,transparent,black 23%,black 82%,transparent); }
+  }
+  @media(min-width:960px) {
+    .category-mode .shop-filters .filter-block:not(.price-block) { grid-column:1/-1; }
+    .category-mode .shop-filters { gap:14px 10px; }
+    .category-mode .refine { align-self:start; }
+    .category-mode .catalog-section .container > .empty-state:only-child { grid-column:1/-1; }
   }
 </style>
